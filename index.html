@@ -947,7 +947,7 @@
       box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
     }
 
-    /* セクション切り替えドロワー＆上部ドロワーバー */
+    /* セクション切り替えドロワー＆左上カルーセル切り替えバー */
     .drawer-top-bar {
       display: flex;
       justify-content: space-between;
@@ -955,15 +955,32 @@
       gap: 10px;
       margin-bottom: 18px;
     }
-    .drawer-trigger-btn {
+    .nav-carousel-cluster {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 6px;
+      min-width: 0;
+    }
+    .nav-carousel-pill {
+      display: inline-flex;
+      align-items: center;
       background: var(--card-bg);
-      color: var(--text-color);
       border: 1px solid var(--border-color);
       border-radius: var(--radius-pill);
-      padding: 9px 16px 9px 12px;
+      padding: 3px;
+      box-shadow: var(--shadow-card);
+      gap: 2px;
+    }
+    .drawer-trigger-btn {
+      background: transparent;
+      color: var(--text-color);
+      border: none;
+      border-radius: var(--radius-pill);
+      padding: 6px 10px 6px 10px;
       font-size: 14px;
       font-weight: 700;
-      box-shadow: var(--shadow-card);
+      box-shadow: none;
       display: inline-flex;
       align-items: center;
       gap: 8px;
@@ -972,7 +989,86 @@
     .drawer-trigger-btn:hover:not(:disabled) {
       background: var(--surface-subtle);
       color: var(--primary-hover);
-      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.07);
+      box-shadow: none;
+    }
+    .nav-carousel-divider {
+      width: 1px;
+      height: 15px;
+      background: var(--border-color);
+      flex-shrink: 0;
+    }
+    .nav-carousel-stage {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      height: 24px;
+      overflow: hidden;
+      vertical-align: middle;
+      transition: width 240ms var(--ease-out);
+      -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 10%, #000 90%, transparent 100%);
+      mask-image: linear-gradient(90deg, transparent 0%, #000 10%, #000 90%, transparent 100%);
+      padding: 0 4px;
+      box-sizing: content-box;
+    }
+    .nav-carousel-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+      will-change: transform, opacity;
+    }
+    .nav-carousel-ghost {
+      position: absolute;
+      left: 4px;
+      top: 0;
+      bottom: 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+      pointer-events: none;
+      will-change: transform, opacity;
+    }
+    .nav-carousel-step-btn {
+      width: 28px;
+      height: 28px;
+      padding: 0;
+      border-radius: 50%;
+      background: transparent;
+      color: var(--text-muted);
+      border: none;
+      box-shadow: none;
+      flex-shrink: 0;
+    }
+    .nav-carousel-step-btn:hover:not(:disabled) {
+      background: var(--surface-muted);
+      color: var(--primary-hover);
+      box-shadow: none;
+    }
+    .nav-carousel-dots {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding-left: 10px;
+    }
+    .nav-carousel-dot {
+      width: 6px;
+      height: 6px;
+      padding: 0;
+      border: none;
+      box-shadow: none;
+      border-radius: var(--radius-pill);
+      background: #d2d6df;
+      cursor: pointer;
+      transition: width 240ms var(--ease-out), background-color 240ms var(--ease-out), transform 140ms var(--ease-out);
+    }
+    .nav-carousel-dot:hover:not(:disabled) {
+      background: #aeb4c0;
+      box-shadow: none;
+    }
+    .nav-carousel-dot.active {
+      width: 18px;
+      background: var(--primary);
     }
     .drawer-unread-dot {
       width: 8px;
@@ -981,6 +1077,23 @@
       background: var(--red-text);
       display: inline-block;
       margin-left: 2px;
+      flex-shrink: 0;
+    }
+
+    /* 左右スワイプ・カルーセル切り替え時のページスライドアニメーション */
+    @keyframes tabCarouselFromRight {
+      from { opacity: 0; transform: translate3d(26px, 0, 0); }
+      to { opacity: 1; transform: translate3d(0, 0, 0); }
+    }
+    @keyframes tabCarouselFromLeft {
+      from { opacity: 0; transform: translate3d(-26px, 0, 0); }
+      to { opacity: 1; transform: translate3d(0, 0, 0); }
+    }
+    .tab-content.active.carousel-slide-next {
+      animation: tabCarouselFromRight 230ms var(--ease-out) both;
+    }
+    .tab-content.active.carousel-slide-prev {
+      animation: tabCarouselFromLeft 230ms var(--ease-out) both;
     }
     .drawer-book-chip {
       font-size: 12px;
@@ -1177,7 +1290,7 @@
         transition-duration: 0.01ms !important;
         scroll-behavior: auto !important;
       }
-      .modal-content, #contextMenu, #notificationTooltip, #appToast, .tab-content.active, .nav-drawer-panel {
+      .modal-content, #contextMenu, #notificationTooltip, #appToast, .tab-content.active, .nav-drawer-panel, .nav-carousel-item, .nav-carousel-ghost {
         transform: none !important;
       }
       #appToast, #appToast.is-open {
@@ -1284,13 +1397,29 @@
 
   <!-- メインアプリ ビュー -->
   <div id="appView" class="container hidden">
-    <div class="drawer-top-bar">
-      <button type="button" id="navDrawerToggleBtn" class="drawer-trigger-btn" aria-expanded="false" aria-controls="navDrawerOverlay" onclick="toggleNavDrawer()">
-        <span class="material-symbols-outlined" style="font-size:21px;">menu</span>
-        <span class="material-symbols-outlined" id="currentNavIcon" style="font-size:18px; color:var(--text-muted);">edit_note</span>
-        <span id="currentNavTitle">記録</span>
-        <span id="drawerUnreadDot" class="drawer-unread-dot hidden"></span>
-      </button>
+    <div class="drawer-top-bar" id="drawerTopBar">
+      <div class="nav-carousel-cluster">
+        <div class="nav-carousel-pill">
+          <button type="button" class="nav-carousel-step-btn" onclick="stepNavSection(-1)" aria-label="前の項目へ" title="前の項目へ">
+            <span class="material-symbols-outlined" style="font-size:18px;">chevron_left</span>
+          </button>
+          <button type="button" id="navDrawerToggleBtn" class="drawer-trigger-btn" aria-expanded="false" aria-controls="navDrawerOverlay" onclick="toggleNavDrawer()" title="タップでドロワーを開閉 / 左右スワイプで切替">
+            <span class="material-symbols-outlined" style="font-size:20px;">menu</span>
+            <span class="nav-carousel-divider" aria-hidden="true"></span>
+            <span class="nav-carousel-stage" id="navCarouselStage">
+              <span class="nav-carousel-item" id="navCarouselCurrent">
+                <span class="material-symbols-outlined" id="currentNavIcon" style="font-size:18px; color:var(--text-muted);">edit_note</span>
+                <span id="currentNavTitle">記録</span>
+              </span>
+            </span>
+            <span id="drawerUnreadDot" class="drawer-unread-dot hidden"></span>
+          </button>
+          <button type="button" class="nav-carousel-step-btn" onclick="stepNavSection(1)" aria-label="次の項目へ" title="次の項目へ">
+            <span class="material-symbols-outlined" style="font-size:18px;">chevron_right</span>
+          </button>
+        </div>
+        <div class="nav-carousel-dots" id="navCarouselDots" role="tablist" aria-label="画面インジケーター"></div>
+      </div>
       <div class="drawer-book-chip" id="drawerCurrentBookChip" onclick="openNavDrawer()" style="cursor:pointer;" title="メニューを開く">
         <span class="material-symbols-outlined" style="font-size:15px;">menu_book</span>
         <span id="drawerCurrentBookName">メイン</span>
@@ -2226,18 +2355,10 @@
   };
 
   window.updateMainTabGlider = function() {
-    const activeTab = document.querySelector('#mainTabsBar .tab.active');
-    if (activeTab) {
-      const icon = activeTab.getAttribute('data-tab-icon') || 'edit_note';
-      const lbl = activeTab.getAttribute('data-tab-label') || activeTab.textContent.trim();
-      const iconEl = document.getElementById('currentNavIcon');
-      const titleEl = document.getElementById('currentNavTitle');
-      if (iconEl) iconEl.textContent = icon;
-      if (titleEl) titleEl.textContent = lbl;
-    }
     const curBook = (window.books || []).find(b => b.id === window.currentBookId);
     const chipName = document.getElementById('drawerCurrentBookName');
     if (chipName && curBook) chipName.textContent = curBook.name;
+    if (typeof window.renderNavCarouselDots === 'function') window.renderNavCarouselDots();
   };
   window.addEventListener('resize', () => window.updateMainTabGlider());
 
@@ -4457,6 +4578,7 @@ Data:${JSON.stringify(legacyExpenses.map(e => ({id: e.id, name: e.name, store: e
     window.renderCharts();
   };
 
+  const NAV_SECTION_ORDER = ['record', 'income', 'schedule', 'swipe', 'history', 'analysis', 'settings', 'admin'];
   const NAV_SECTION_META = {
     record: { icon: 'edit_note', label: '記録' },
     income: { icon: 'payments', label: '収入' },
@@ -4468,28 +4590,363 @@ Data:${JSON.stringify(legacyExpenses.map(e => ({id: e.id, name: e.name, store: e
     admin: { icon: 'admin_panel_settings', label: '管理者' }
   };
 
-  window.switchTab = function(tabId, element) {
+  window.currentActiveTabId = 'record';
+
+  window.getVisibleNavSectionIds = function() {
+    const isAdminVisible = window.currentUser === ADMIN_ID && !document.getElementById('tabAdminBtn')?.classList.contains('hidden');
+    return NAV_SECTION_ORDER.filter(id => id !== 'admin' || isAdminVisible);
+  };
+
+  window.renderNavCarouselDots = function() {
+    const dotsBox = document.getElementById('navCarouselDots');
+    if (!dotsBox) return;
+    const ids = window.getVisibleNavSectionIds();
+    const activeId = window.currentActiveTabId || 'record';
+    dotsBox.innerHTML = ids.map(id => {
+      const meta = NAV_SECTION_META[id] || { label: id };
+      const isAct = id === activeId;
+      return `<button type="button" class="nav-carousel-dot ${isAct ? 'active' : ''}" aria-label="${escHtml(meta.label)}" title="${escHtml(meta.label)}" onclick="switchTab('${id}')"></button>`;
+    }).join('');
+  };
+
+  let navCarouselAnimObj = null;
+  let navGhostEl = null;
+
+  function animateTopLeftNavCarousel(oldId, newId, dir) {
+    const stage = document.getElementById('navCarouselStage');
+    const currentWrap = document.getElementById('navCarouselCurrent');
+    const iconEl = document.getElementById('currentNavIcon');
+    const titleEl = document.getElementById('currentNavTitle');
+    const newMeta = NAV_SECTION_META[newId];
+    if (!newMeta || !iconEl || !titleEl) return;
+
+    const oldMeta = NAV_SECTION_META[oldId] || { icon: iconEl.textContent, label: titleEl.textContent };
+
+    // 進行中のカルーセルアニメーションがあればクリーンに中断して途中再操作に対応
+    if (navCarouselAnimObj) {
+      try { navCarouselAnimObj.cancel(); } catch {}
+      navCarouselAnimObj = null;
+    }
+    if (navGhostEl) {
+      try { navGhostEl.remove(); } catch {}
+      navGhostEl = null;
+    }
+
+    if (!stage || !currentWrap || prefersReducedMotion() || !dir || oldId === newId) {
+      iconEl.textContent = newMeta.icon;
+      titleEl.textContent = newMeta.label;
+      if (stage) stage.style.width = '';
+      if (currentWrap) { currentWrap.style.transform = ''; currentWrap.style.opacity = ''; }
+      return;
+    }
+
+    const oldWidth = currentWrap.offsetWidth;
+    if (oldWidth > 0) stage.style.width = `${oldWidth}px`;
+
+    // 出ていく旧ラベルのゴーストを生成して横スライドアウト
+    const ghost = document.createElement('span');
+    ghost.className = 'nav-carousel-ghost';
+    ghost.setAttribute('aria-hidden', 'true');
+    ghost.innerHTML = `
+      <span class="material-symbols-outlined" style="font-size:18px; color:var(--text-muted);">${escHtml(oldMeta.icon)}</span>
+      <span>${escHtml(oldMeta.label)}</span>
+    `;
+    stage.appendChild(ghost);
+    navGhostEl = ghost;
+
+    // 新しいラベルへ更新し、ステージ幅を滑らかにモーフィング
+    iconEl.textContent = newMeta.icon;
+    titleEl.textContent = newMeta.label;
+    currentWrap.style.transform = '';
+    currentWrap.style.opacity = '';
+    const newWidth = currentWrap.offsetWidth;
+    if (newWidth > 0) {
+      requestAnimationFrame(() => {
+        stage.style.width = `${newWidth}px`;
+      });
+    }
+
+    const travelPx = Math.max(30, Math.max(oldWidth, newWidth) * 0.85);
+    if (typeof ghost.animate === 'function') {
+      const ghostAnim = ghost.animate(
+        [
+          { transform: 'translate3d(0, 0, 0) scale(1)', opacity: 1 },
+          { transform: `translate3d(${-dir * travelPx}px, 0, 0) scale(0.92)`, opacity: 0 }
+        ],
+        { duration: 240, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'forwards' }
+      );
+      ghostAnim.onfinish = () => {
+        if (navGhostEl === ghost) navGhostEl = null;
+        ghost.remove();
+      };
+    } else {
+      ghost.remove();
+      navGhostEl = null;
+    }
+
+    if (typeof currentWrap.animate === 'function') {
+      navCarouselAnimObj = currentWrap.animate(
+        [
+          { transform: `translate3d(${dir * travelPx}px, 0, 0) scale(0.92)`, opacity: 0 },
+          { transform: 'translate3d(0, 0, 0) scale(1)', opacity: 1 }
+        ],
+        { duration: 240, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+      );
+      navCarouselAnimObj.onfinish = () => {
+        navCarouselAnimObj = null;
+        if (stage) stage.style.width = '';
+      };
+    } else if (stage) {
+      stage.style.width = '';
+    }
+  }
+
+  window.stepNavSection = function(stepDir) {
+    const ids = window.getVisibleNavSectionIds();
+    if (ids.length <= 1) return;
+    const curIdx = Math.max(0, ids.indexOf(window.currentActiveTabId || 'record'));
+    const dir = stepDir >= 0 ? 1 : -1;
+    const nextIdx = (curIdx + dir + ids.length) % ids.length;
+    window.switchTab(ids[nextIdx], null, dir);
+  };
+
+  window.switchTab = function(tabId, element = null, explicitDir = 0) {
+    const prevId = window.currentActiveTabId || 'record';
+    const ids = window.getVisibleNavSectionIds();
+    let dir = explicitDir;
+    if (!dir && prevId !== tabId) {
+      const oldIdx = ids.indexOf(prevId);
+      const newIdx = ids.indexOf(tabId);
+      if (oldIdx > -1 && newIdx > -1) {
+        dir = newIdx > oldIdx ? 1 : -1;
+      }
+    }
+
+    window.currentActiveTabId = tabId;
+
     document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-    document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(c => {
+      c.classList.remove('active', 'carousel-slide-next', 'carousel-slide-prev');
+      c.style.transform = '';
+      c.style.transition = '';
+    });
+
     const targetTab = element || document.querySelector(`#mainTabsBar .tab[data-tab-id="${tabId}"]`);
     if (targetTab) targetTab.classList.add('active');
+
     const panel = document.getElementById(tabId);
-    if (panel) panel.classList.add('active');
-    const meta = NAV_SECTION_META[tabId];
-    if (meta) {
-      const iconEl = document.getElementById('currentNavIcon');
-      const titleEl = document.getElementById('currentNavTitle');
-      if (iconEl) iconEl.textContent = meta.icon;
-      if (titleEl) titleEl.textContent = meta.label;
+    if (panel) {
+      panel.classList.add('active');
+      if (dir && prevId !== tabId && !prefersReducedMotion()) {
+        panel.classList.add(dir > 0 ? 'carousel-slide-next' : 'carousel-slide-prev');
+      }
     }
+
+    animateTopLeftNavCarousel(prevId, tabId, dir);
+    window.renderNavCarouselDots();
     window.updateMainTabGlider();
     window.closeNavDrawer();
+
     if (tabId === 'history') window.updateHistoryTree();
     if (tabId === 'income') window.updateIncomeHistoryTree();
     if (tabId === 'schedule') window.renderSchedules();
     if (tabId === 'analysis') { window.updateMonthSelector(); window.renderCharts(); }
     if (tabId === 'admin') window.loadAdminUsers();
   };
+
+  // ==========================================
+  // 画面左右スワイプによるカルーセル項目切り替え（左上ピルも指に連動）
+  // ==========================================
+  function canHorizontalScrollInside(el, dx) {
+    let node = el instanceof Element ? el : null;
+    const appView = document.getElementById('appView');
+    while (node && node !== appView && node !== document.body) {
+      const style = window.getComputedStyle ? window.getComputedStyle(node) : null;
+      const ovX = style ? style.overflowX : '';
+      if ((ovX === 'auto' || ovX === 'scroll') && node.scrollWidth > node.clientWidth + 4) {
+        // スクロール余地がある方向なら内部スクロールを優先
+        if (dx < 0 && node.scrollLeft + node.clientWidth < node.scrollWidth - 2) return true;
+        if (dx > 0 && node.scrollLeft > 2) return true;
+      }
+      node = node.parentElement;
+    }
+    return false;
+  }
+
+  const navSwipeState = {
+    tracking: false,
+    lockedAxis: '', // '' | 'x' | 'y'
+    startX: 0,
+    startY: 0,
+    lastX: 0,
+    startTime: 0,
+    targetEl: null
+  };
+
+  function isNavSwipeBlocked(target) {
+    if (!window.currentUser) return true;
+    const appView = document.getElementById('appView');
+    if (!appView || appView.classList.contains('hidden')) return true;
+    if (window.dragState && window.dragState.active) return true;
+    if (openOverlayStack.length > 0) return true;
+    const menu = document.getElementById('contextMenu');
+    if (menu && menu.classList.contains('is-open')) return true;
+    if (target instanceof Element) {
+      if (!appView.contains(target)) return true;
+      if (target.closest('input, textarea, select, [data-drag-type]')) return true;
+    }
+    return false;
+  }
+
+  function resetLiveCarouselDrag(animated = true) {
+    const activePanel = document.getElementById(window.currentActiveTabId || 'record');
+    const currentWrap = document.getElementById('navCarouselCurrent');
+    const ease = animated && !prefersReducedMotion() ? 'transform 180ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease-out' : '';
+    if (activePanel) {
+      activePanel.style.transition = ease;
+      activePanel.style.transform = '';
+      if (ease) setTimeout(() => { if (activePanel) activePanel.style.transition = ''; }, 190);
+    }
+    if (currentWrap) {
+      currentWrap.style.transition = ease;
+      currentWrap.style.transform = '';
+      currentWrap.style.opacity = '';
+      if (ease) setTimeout(() => { if (currentWrap) currentWrap.style.transition = ''; }, 190);
+    }
+  }
+
+  document.addEventListener('touchstart', (ev) => {
+    const t = ev.touches?.[0];
+    if (!t || ev.touches.length > 1) return;
+    // 画面左端22px以内からの右スワイプはドロワーオープン用に譲る
+    if (t.clientX <= 22) {
+      navSwipeState.tracking = false;
+      return;
+    }
+    if (isNavSwipeBlocked(ev.target)) {
+      navSwipeState.tracking = false;
+      return;
+    }
+    navSwipeState.tracking = true;
+    navSwipeState.lockedAxis = '';
+    navSwipeState.startX = t.clientX;
+    navSwipeState.startY = t.clientY;
+    navSwipeState.lastX = t.clientX;
+    navSwipeState.startTime = Date.now();
+    navSwipeState.targetEl = ev.target;
+  }, { passive: true });
+
+  document.addEventListener('touchmove', (ev) => {
+    if (!navSwipeState.tracking) return;
+    const t = ev.touches?.[0];
+    if (!t) return;
+    const dx = t.clientX - navSwipeState.startX;
+    const dy = t.clientY - navSwipeState.startY;
+    navSwipeState.lastX = t.clientX;
+
+    if (!navSwipeState.lockedAxis) {
+      if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
+      if (Math.abs(dy) >= Math.abs(dx) * 0.85) {
+        navSwipeState.lockedAxis = 'y';
+        navSwipeState.tracking = false;
+        return;
+      }
+      if (canHorizontalScrollInside(navSwipeState.targetEl, dx)) {
+        navSwipeState.lockedAxis = 'y';
+        navSwipeState.tracking = false;
+        return;
+      }
+      navSwipeState.lockedAxis = 'x';
+      clearLongPressTimers();
+    }
+
+    if (navSwipeState.lockedAxis === 'x' && !prefersReducedMotion()) {
+      const activePanel = document.getElementById(window.currentActiveTabId || 'record');
+      const currentWrap = document.getElementById('navCarouselCurrent');
+      const dampedPanelX = Math.max(-72, Math.min(72, dx * 0.36));
+      const dampedPillX = Math.max(-22, Math.min(22, dx * 0.16));
+      if (activePanel) {
+        activePanel.style.transition = 'none';
+        activePanel.style.transform = `translate3d(${dampedPanelX}px, 0, 0)`;
+      }
+      if (currentWrap) {
+        currentWrap.style.transition = 'none';
+        currentWrap.style.transform = `translate3d(${dampedPillX}px, 0, 0)`;
+        currentWrap.style.opacity = String(Math.max(0.45, 1 - Math.abs(dx) / 260));
+      }
+    }
+  }, { passive: true });
+
+  function finishNavTouchSwipe() {
+    if (!navSwipeState.tracking) return;
+    const wasX = navSwipeState.lockedAxis === 'x';
+    const dx = navSwipeState.lastX - navSwipeState.startX;
+    const elapsed = Math.max(1, Date.now() - navSwipeState.startTime);
+    const vx = dx / elapsed; // px/ms
+    navSwipeState.tracking = false;
+    navSwipeState.lockedAxis = '';
+
+    if (!wasX) return;
+
+    const triggered = Math.abs(dx) >= 52 || (Math.abs(dx) >= 24 && Math.abs(vx) >= 0.36);
+    if (triggered) {
+      resetLiveCarouselDrag(false);
+      // 左へスワイプ (dx < 0) → 次の項目 (+1)、右へスワイプ (dx > 0) → 前の項目 (-1)
+      window.stepNavSection(dx < 0 ? 1 : -1);
+    } else {
+      resetLiveCarouselDrag(true);
+    }
+  }
+
+  document.addEventListener('touchend', finishNavTouchSwipe, { passive: true });
+  document.addEventListener('touchcancel', () => {
+    if (navSwipeState.tracking) {
+      navSwipeState.tracking = false;
+      navSwipeState.lockedAxis = '';
+      resetLiveCarouselDrag(true);
+    }
+  }, { passive: true });
+
+  // PCマウスでの横ドラッグスワイプ＆トラックパッド2本指の左右スワイプにも対応
+  let mouseSwipeStart = null;
+  document.addEventListener('pointerdown', (ev) => {
+    if (ev.pointerType === 'touch' || ev.button !== 0) return;
+    if (isNavSwipeBlocked(ev.target)) return;
+    if (ev.target instanceof Element && ev.target.closest('a, canvas')) return;
+    mouseSwipeStart = { x: ev.clientX, y: ev.clientY, target: ev.target };
+  });
+  document.addEventListener('pointerup', (ev) => {
+    if (!mouseSwipeStart || ev.pointerType === 'touch') return;
+    const dx = ev.clientX - mouseSwipeStart.x;
+    const dy = ev.clientY - mouseSwipeStart.y;
+    const target = mouseSwipeStart.target;
+    mouseSwipeStart = null;
+    if (Math.abs(dx) >= 56 && Math.abs(dx) > Math.abs(dy) * 1.4 && !canHorizontalScrollInside(target, dx)) {
+      clearLongPressTimers();
+      window._suppressClickUntil = Date.now() + 320;
+      window.stepNavSection(dx < 0 ? 1 : -1);
+    }
+  });
+
+  let lastWheelSwipeTime = 0;
+  let wheelAccumX = 0;
+  let wheelResetTimer = null;
+  document.addEventListener('wheel', (ev) => {
+    if (isNavSwipeBlocked(ev.target)) return;
+    if (Math.abs(ev.deltaX) <= Math.abs(ev.deltaY) * 1.4) return;
+    if (canHorizontalScrollInside(ev.target, -ev.deltaX)) return;
+    const now = Date.now();
+    if (now - lastWheelSwipeTime < 420) return;
+    wheelAccumX += ev.deltaX;
+    if (wheelResetTimer) clearTimeout(wheelResetTimer);
+    wheelResetTimer = setTimeout(() => { wheelAccumX = 0; }, 180);
+    if (Math.abs(wheelAccumX) >= 65) {
+      lastWheelSwipeTime = now;
+      const dir = wheelAccumX > 0 ? 1 : -1;
+      wheelAccumX = 0;
+      window.stepNavSection(dir);
+    }
+  }, { passive: true });
 
   // ==========================================
   // 収入管理
@@ -6286,6 +6743,7 @@ Rules:
       adminTabBtn.classList.add('hidden');
       if (document.getElementById('admin').classList.contains('active')) window.switchTab('record', document.querySelector('.tab'));
     }
+    if (typeof window.renderNavCarouselDots === 'function') window.renderNavCarouselDots();
   };
 
   function maskText(text) {
