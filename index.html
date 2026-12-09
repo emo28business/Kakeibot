@@ -890,6 +890,285 @@
       transition: opacity var(--dur-open) var(--ease-out), transform var(--dur-open) var(--ease-out), visibility 0s linear 0s;
     }
 
+    /* Kakeib[robot]t ロゴのロボット「o」アイコン */
+    .logo-wordmark {
+      display: inline-flex;
+      align-items: center;
+      letter-spacing: -0.015em;
+    }
+    .logo-robot-o {
+      width: 1.02em;
+      height: 1.02em;
+      margin: 0 0.03em;
+      color: var(--primary);
+      flex-shrink: 0;
+      transform: translateY(-0.04em);
+      transition: transform 220ms var(--ease-out);
+    }
+    header h1:hover .logo-robot-o {
+      transform: translateY(-0.08em) rotate(-6deg);
+    }
+
+    /* 帳簿・設定項目の「つかんで動かす」なめらかドラッグ演出 */
+    .is-drag-placeholder {
+      opacity: 0.24 !important;
+      transform: scale(0.95);
+      background: var(--surface-muted) !important;
+      border-style: dashed !important;
+      border-color: var(--border-strong) !important;
+      box-shadow: none !important;
+      transition: opacity 150ms var(--ease-out), transform 150ms var(--ease-out);
+    }
+    .drag-floating-wrap {
+      position: fixed;
+      z-index: 9999;
+      pointer-events: none;
+      margin: 0;
+      will-change: transform;
+    }
+    .drag-floating-inner {
+      width: 100%;
+      height: 100%;
+      margin: 0 !important;
+      box-sizing: border-box;
+      transform: scale(1);
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.10);
+      transition: transform 180ms var(--ease-out), box-shadow 180ms var(--ease-out);
+    }
+    .drag-floating-wrap.is-lifted .drag-floating-inner {
+      transform: scale(1.06) rotate(-0.8deg);
+      box-shadow: 0 16px 32px rgba(15, 23, 42, 0.22), 0 4px 10px rgba(15, 23, 42, 0.08);
+    }
+    .drag-floating-wrap.is-settling {
+      transition: transform 175ms var(--ease-out);
+    }
+    .drag-floating-wrap.is-settling .drag-floating-inner {
+      transform: scale(1) rotate(0deg);
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+    }
+
+    /* セクション切り替えドロワー＆上部ドロワーバー */
+    .drawer-top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+    .drawer-trigger-btn {
+      background: var(--card-bg);
+      color: var(--text-color);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-pill);
+      padding: 9px 16px 9px 12px;
+      font-size: 14px;
+      font-weight: 700;
+      box-shadow: var(--shadow-card);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      position: relative;
+    }
+    .drawer-trigger-btn:hover:not(:disabled) {
+      background: var(--surface-subtle);
+      color: var(--primary-hover);
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.07);
+    }
+    .drawer-unread-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--red-text);
+      display: inline-block;
+      margin-left: 2px;
+    }
+    .drawer-book-chip {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      background: rgba(255, 255, 255, 0.72);
+      border: 1px solid var(--border-color);
+      padding: 6px 13px;
+      border-radius: var(--radius-pill);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      max-width: 48%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .nav-drawer-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 3600;
+      background: rgba(15, 23, 42, 0.38);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity var(--dur-close) var(--ease-in), visibility 0s linear var(--dur-close);
+    }
+    .nav-drawer-overlay.is-open {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      transition: opacity var(--dur-open) var(--ease-out), visibility 0s linear 0s;
+    }
+    .nav-drawer-panel {
+      position: fixed;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      width: min(286px, 82vw);
+      background: var(--card-bg);
+      border-radius: 0 26px 26px 0;
+      box-shadow: 12px 0 40px rgba(15, 23, 42, 0.16);
+      display: flex;
+      flex-direction: column;
+      padding: 20px 14px 24px;
+      box-sizing: border-box;
+      transform: translateX(-104%);
+      transition: transform 170ms var(--ease-in);
+      overflow-y: auto;
+    }
+    .nav-drawer-overlay.is-open .nav-drawer-panel {
+      transform: translateX(0);
+      transition: transform 220ms var(--ease-out);
+    }
+    .nav-drawer-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 2px 8px 16px;
+      margin-bottom: 10px;
+      border-bottom: 1px solid var(--border-color);
+    }
+    .nav-drawer-close {
+      width: 34px;
+      height: 34px;
+      padding: 0;
+      border-radius: 50%;
+      background: var(--surface-subtle);
+      color: var(--text-muted);
+      border: 1px solid transparent;
+      box-shadow: none;
+    }
+    .nav-drawer-close:hover:not(:disabled) {
+      background: var(--surface-muted);
+      color: var(--text-color);
+      box-shadow: none;
+    }
+
+    /* ドロワー内の縦型ナビリスト (.tabs / .tab を継承しつつドロワー仕様に最適化) */
+    .nav-drawer-panel .tabs {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 4px;
+      padding: 0;
+      margin: 0;
+      background: transparent;
+      border: none;
+      border-radius: 0;
+      overflow: visible;
+    }
+    .nav-drawer-panel .tab {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 14px;
+      border-radius: var(--radius-lg);
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-muted);
+      transition: background 150ms var(--ease-out), color 150ms var(--ease-out), transform 120ms var(--ease-out);
+    }
+    .nav-drawer-panel .tab:hover {
+      background: var(--surface-subtle);
+      color: var(--text-color);
+    }
+    .nav-drawer-panel .tab.active {
+      background: var(--primary);
+      color: #ffffff !important;
+      box-shadow: 0 4px 14px rgba(63, 66, 74, 0.20);
+    }
+    .nav-drawer-panel .tab.active #badgeUnreviewed {
+      background: rgba(255, 255, 255, 0.2);
+      color: #ffffff !important;
+    }
+    .nav-drawer-panel .tab .nav-item-icon {
+      font-size: 20px;
+      opacity: 0.9;
+    }
+
+    /* 長押しフィードバック＆コンテキストメニュー強調 */
+    [data-lp-type] {
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+    .lp-pressing {
+      transform: scale(0.988);
+      background: rgba(15, 23, 42, 0.04) !important;
+      transition: transform 180ms var(--ease-out), background 180ms var(--ease-out) !important;
+    }
+    .lp-active-target {
+      background: rgba(63, 66, 74, 0.07) !important;
+      box-shadow: 0 0 0 2px rgba(63, 66, 74, 0.18);
+    }
+    .context-menu-divider {
+      height: 1px;
+      background: var(--border-color);
+      margin: 4px 6px;
+    }
+
+    /* 店舗の概要バッジ・メモ表示 */
+    .store-genre-pill {
+      display: inline-flex;
+      align-items: center;
+      font-size: 10.5px;
+      font-weight: 600;
+      background: var(--surface-muted);
+      color: var(--text-muted);
+      padding: 2px 8px;
+      border-radius: var(--radius-pill);
+      margin-left: 4px;
+    }
+    .store-overview-caption {
+      display: block;
+      width: 100%;
+      font-size: 11.5px;
+      font-weight: 400;
+      color: var(--text-muted);
+      margin-top: 2px;
+      padding-left: 2px;
+    }
+    .longpress-hint-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+    .select-checkbox-wrap {
+      display: inline-flex;
+      align-items: center;
+      overflow: hidden;
+      width: 0;
+      opacity: 0;
+      margin-right: 0;
+      transition: width 180ms var(--ease-out), opacity 180ms var(--ease-out), margin-right 180ms var(--ease-out);
+    }
+    .multi-select-active .select-checkbox-wrap {
+      width: 20px;
+      opacity: 1;
+      margin-right: 8px;
+    }
+
     /* 視差効果・動きを減らす設定（prefers-reduced-motion）への完全対応 */
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after {
@@ -898,7 +1177,7 @@
         transition-duration: 0.01ms !important;
         scroll-behavior: auto !important;
       }
-      .modal-content, #contextMenu, #notificationTooltip, #appToast, .tab-content.active {
+      .modal-content, #contextMenu, #notificationTooltip, #appToast, .tab-content.active, .nav-drawer-panel {
         transform: none !important;
       }
       #appToast, #appToast.is-open {
@@ -910,7 +1189,7 @@
 <body>
 
   <header>
-    <h1>Kakeibot <span id="syncStatusBadge" class="local-badge">Local</span></h1>
+    <h1><span class="logo-wordmark" aria-label="Kakeibot">Kakeib<svg class="logo-robot-o" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="o"><line x1="12" y1="2.5" x2="12" y2="6"/><circle cx="12" cy="2.2" r="1.3" fill="currentColor" stroke="none"/><rect x="4.5" y="6.5" width="15" height="13.5" rx="5.5"/><circle cx="9.3" cy="12.8" r="1.4" fill="currentColor" stroke="none"/><circle cx="14.7" cy="12.8" r="1.4" fill="currentColor" stroke="none"/><line x1="9.5" y1="16.5" x2="14.5" y2="16.5"/><line x1="2.3" y1="12" x2="4.5" y2="12"/><line x1="19.5" y1="12" x2="21.7" y2="12"/></svg>t</span> <span id="syncStatusBadge" class="local-badge">Local</span></h1>
     <div id="headerAuthInfo" class="hidden" style="display: flex; align-items: center; gap: 16px; position: relative;">
       <span style="font-size: 14px; font-weight: bold; color: var(--primary); display:flex; align-items:center;" id="displayUserId"></span>
       
@@ -960,18 +1239,62 @@
     </div>
   </div>
 
+  <!-- セクション切り替えサイドドロワー -->
+  <div id="navDrawerOverlay" class="nav-drawer-overlay hidden" aria-hidden="true">
+    <aside id="navDrawer" class="nav-drawer-panel" role="dialog" aria-label="メニュー切り替え">
+      <div class="nav-drawer-head">
+        <div style="font-size: 17px; font-weight: 700; display:flex; align-items:center; gap:8px;">
+          <span class="logo-wordmark" aria-label="Kakeibot">Kakeib<svg class="logo-robot-o" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="o"><line x1="12" y1="2.5" x2="12" y2="6"/><circle cx="12" cy="2.2" r="1.3" fill="currentColor" stroke="none"/><rect x="4.5" y="6.5" width="15" height="13.5" rx="5.5"/><circle cx="9.3" cy="12.8" r="1.4" fill="currentColor" stroke="none"/><circle cx="14.7" cy="12.8" r="1.4" fill="currentColor" stroke="none"/><line x1="9.5" y1="16.5" x2="14.5" y2="16.5"/><line x1="2.3" y1="12" x2="4.5" y2="12"/><line x1="19.5" y1="12" x2="21.7" y2="12"/></svg>t</span>
+        </div>
+        <button type="button" class="nav-drawer-close" onclick="closeNavDrawer()" aria-label="メニューを閉じる">
+          <span class="material-symbols-outlined" style="font-size:19px;">close</span>
+        </button>
+      </div>
+      <div style="font-size: 11px; font-weight: 600; color: var(--text-muted); padding: 4px 10px 8px;">画面を切り替え</div>
+      <div class="tabs" id="mainTabsBar" role="tablist">
+        <div class="tab-glider hidden" id="mainTabGlider" aria-hidden="true"></div>
+        <div class="tab active" data-tab-id="record" data-tab-icon="edit_note" data-tab-label="記録" onclick="switchTab('record', this)">
+          <span class="material-symbols-outlined nav-item-icon">edit_note</span><span>記録</span>
+        </div>
+        <div class="tab" data-tab-id="income" data-tab-icon="payments" data-tab-label="収入" onclick="switchTab('income', this)">
+          <span class="material-symbols-outlined nav-item-icon">payments</span><span>収入</span>
+        </div>
+        <div class="tab" data-tab-id="schedule" data-tab-icon="event_upcoming" data-tab-label="予定" onclick="switchTab('schedule', this)">
+          <span class="material-symbols-outlined nav-item-icon">event_upcoming</span><span>予定</span>
+        </div>
+        <div class="tab" data-tab-id="swipe" data-tab-icon="swipe" data-tab-label="整理" onclick="switchTab('swipe', this)">
+          <span class="material-symbols-outlined nav-item-icon">swipe</span><span>整理</span>
+          <span id="badgeUnreviewed" style="margin-left:auto; color:var(--red-text); font-weight:bold; font-size:12px; padding:1px 7px; border-radius:9999px;"></span>
+        </div>
+        <div class="tab" data-tab-id="history" data-tab-icon="history" data-tab-label="履歴" onclick="switchTab('history', this)">
+          <span class="material-symbols-outlined nav-item-icon">history</span><span>履歴</span>
+        </div>
+        <div class="tab" data-tab-id="analysis" data-tab-icon="donut_large" data-tab-label="分析" onclick="switchTab('analysis', this)">
+          <span class="material-symbols-outlined nav-item-icon">donut_large</span><span>分析</span>
+        </div>
+        <div class="tab" data-tab-id="settings" data-tab-icon="settings" data-tab-label="設定" onclick="switchTab('settings', this)">
+          <span class="material-symbols-outlined nav-item-icon">settings</span><span>設定</span>
+        </div>
+        <div class="tab hidden" id="tabAdminBtn" data-tab-id="admin" data-tab-icon="admin_panel_settings" data-tab-label="管理者" onclick="switchTab('admin', this)" style="color: var(--red-text);">
+          <span class="material-symbols-outlined nav-item-icon">admin_panel_settings</span><span>管理者</span>
+        </div>
+      </div>
+    </aside>
+  </div>
+
   <!-- メインアプリ ビュー -->
   <div id="appView" class="container hidden">
-    <div class="tabs" id="mainTabsBar" role="tablist">
-      <div class="tab-glider" id="mainTabGlider" aria-hidden="true"></div>
-      <div class="tab active" onclick="switchTab('record', this)">記録</div>
-      <div class="tab" onclick="switchTab('income', this)">収入</div>
-      <div class="tab" onclick="switchTab('schedule', this)">予定</div>
-      <div class="tab" onclick="switchTab('swipe', this)">整理 <span id="badgeUnreviewed" style="color:var(--red-text);font-weight:bold;"></span></div>
-      <div class="tab" onclick="switchTab('history', this)">履歴</div>
-      <div class="tab" onclick="switchTab('analysis', this)">分析</div>
-      <div class="tab" onclick="switchTab('settings', this)">設定</div>
-      <div class="tab hidden" id="tabAdminBtn" onclick="switchTab('admin', this)" style="color: var(--red-text);">管理者</div>
+    <div class="drawer-top-bar">
+      <button type="button" id="navDrawerToggleBtn" class="drawer-trigger-btn" aria-expanded="false" aria-controls="navDrawerOverlay" onclick="toggleNavDrawer()">
+        <span class="material-symbols-outlined" style="font-size:21px;">menu</span>
+        <span class="material-symbols-outlined" id="currentNavIcon" style="font-size:18px; color:var(--text-muted);">edit_note</span>
+        <span id="currentNavTitle">記録</span>
+        <span id="drawerUnreadDot" class="drawer-unread-dot hidden"></span>
+      </button>
+      <div class="drawer-book-chip" id="drawerCurrentBookChip" onclick="openNavDrawer()" style="cursor:pointer;" title="メニューを開く">
+        <span class="material-symbols-outlined" style="font-size:15px;">menu_book</span>
+        <span id="drawerCurrentBookName">メイン</span>
+      </div>
     </div>
 
     <!-- 1. 記録タブ (出費) -->
@@ -1058,7 +1381,17 @@
         <button onclick="saveIncome()" style="width: 100%;">記録する</button>
       </div>
       <div id="incomeHistory">
-        <h2>収入履歴</h2>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+          <h2 style="margin:0;">収入履歴</h2>
+          <span style="font-size:11px; color:var(--text-muted);">長押しでメニュー</span>
+        </div>
+        <div id="incomeBulkBar" class="hidden" style="display:flex; justify-content:space-between; align-items:center; gap:8px; background:#fff; border:1px solid var(--border-color); border-radius:16px; padding:8px 12px; margin-bottom:12px;">
+          <span id="incomeSelectedCount" style="font-size:12px; font-weight:bold;">0件選択中</span>
+          <div style="display:flex; gap:6px;">
+            <button onclick="deleteSelectedIncomes()" class="outline" style="padding:5px 10px; font-size:11px; border-color:var(--red-text); color:var(--red-text);">一括削除</button>
+            <button onclick="clearSelectedIncomes()" class="outline" style="padding:5px 8px; font-size:11px;">解除</button>
+          </div>
+        </div>
         <div id="incomeHistoryList"></div>
       </div>
     </div>
@@ -1134,12 +1467,20 @@
 
     <!-- 4. 履歴タブ -->
     <div id="history" class="tab-content">
-      <h2>出費履歴 <span class="help-icon" onclick="showHelp('history')"><span class="material-symbols-outlined" style="font-size:14px;">help</span></span></h2>
+      <div class="longpress-hint-bar">
+        <h2 style="margin: 0;">出費履歴 <span class="help-icon" onclick="showHelp('history')"><span class="material-symbols-outlined" style="font-size:14px;">help</span></span></h2>
+        <button type="button" class="outline" onclick="openRetroPointModal()" style="padding: 6px 13px; font-size: 12px;">
+          <span class="material-symbols-outlined" style="font-size:16px; color:var(--green-text);">toll</span> ポイント利用を追加
+        </button>
+      </div>
       <div class="toggle-group" style="margin-bottom: 12px;">
         <button id="btnHistByDate" onclick="setHistoryGroup('date')" style="padding: 8px; font-size: 12px;">日付・店別</button>
         <button id="btnHistByStore" class="outline" onclick="setHistoryGroup('store')" style="padding: 8px; font-size: 12px;">店ごとにまとめる</button>
       </div>
-      <input type="text" id="historySearchInput" placeholder="検索..." oninput="window.updateHistoryTree()" style="margin-bottom: 12px;">
+      <input type="text" id="historySearchInput" placeholder="検索..." oninput="window.updateHistoryTree()" style="margin-bottom: 8px;">
+      <div style="font-size: 11px; color: var(--text-muted); margin-bottom: 10px; padding: 0 4px;">
+        ※項目や店名を長押しすると「変更・複数選択・削除」や店舗概要の編集ができます
+      </div>
       <div id="historyBulkBar" class="hidden" style="display:flex; justify-content:space-between; align-items:center; gap:8px; background:#fff; border:1px solid var(--border-color); border-radius:16px; padding:8px 12px; margin-bottom:12px;">
         <span id="historySelectedCount" style="font-size:12px; font-weight:bold;">0件選択中</span>
         <div style="display:flex; gap:6px;">
@@ -1396,12 +1737,129 @@
       <label>カテゴリ</label>
       <select id="editCategory"></select>
       <label>備考 (メモ)</label><input type="text" id="editMemo" placeholder="任意">
+
+      <button type="button" class="outline" onclick="openRetroPointFromEditModal()" style="width: 100%; padding: 9px 14px; font-size: 12px; color: var(--green-text); border-color: var(--pale-green-border); background: var(--pale-green); margin-top: 2px;">
+        <span class="material-symbols-outlined" style="font-size:16px;">toll</span> この買い物にあとからポイント利用を追加
+      </button>
       
-      <div style="display: flex; gap: 10px; margin-top: 16px;">
+      <div style="display: flex; gap: 10px; margin-top: 14px;">
         <button onclick="closeEditModal()" class="outline" style="flex: 1; border-color: #999; color: #666;">キャンセル</button>
         <button onclick="updateExpense()" style="flex: 1;">保存して更新</button>
       </div>
       <button onclick="deleteExpense()" class="outline" style="width: 100%; border-color: var(--red-text); color: var(--red-text); margin-top: 10px;">削除</button>
+    </div>
+  </div>
+
+  <!-- 店舗の概要・設定変更モーダル（店の長押し → 変更） -->
+  <div id="storeOverviewModal" class="modal-overlay hidden" style="z-index: 2600;">
+    <div class="modal-content" style="max-width: 440px;">
+      <h2 style="margin-bottom: 6px; display:flex; align-items:center; gap:8px;">
+        <span class="material-symbols-outlined">storefront</span> 店舗の概要・変更
+      </h2>
+      <p id="storeOvStats" style="font-size: 12px; color: var(--text-muted); margin: 0 0 14px 0;"></p>
+      <input type="hidden" id="storeOvOrigName">
+      <input type="hidden" id="storeOvOrigDate">
+
+      <div id="storeOvScopeWrap" style="margin-bottom: 12px;">
+        <label>変更の適用範囲</label>
+        <select id="storeOvScope" style="margin-bottom: 0;">
+          <option value="visit">この日の来店分のみ</option>
+          <option value="all">この店の全履歴まとめて</option>
+        </select>
+      </div>
+
+      <label>店名</label>
+      <input type="text" id="storeOvName" placeholder="店名を入力">
+
+      <div style="display: flex; gap: 10px;">
+        <div style="flex: 1;">
+          <label>店のジャンル (概要)</label>
+          <select id="storeOvGenre">
+            <option value="">未設定</option>
+            <option value="コンビニ">コンビニ</option>
+            <option value="スーパー">スーパー</option>
+            <option value="カフェ・外食">カフェ・外食</option>
+            <option value="ドラッグストア">ドラッグストア</option>
+            <option value="日用品・雑貨">日用品・雑貨</option>
+            <option value="交通・移動">交通・移動</option>
+            <option value="ネット通販">ネット通販</option>
+            <option value="その他">その他</option>
+          </select>
+        </div>
+        <div style="flex: 1;" id="storeOvDateCol">
+          <label>来店日 (一括変更)</label>
+          <input type="date" id="storeOvDate">
+        </div>
+      </div>
+
+      <label>店の概要・メモ (店舗プロフィールとして保存)</label>
+      <input type="text" id="storeOvDesc" placeholder="例: 駅前店・日用品メイン・ポイント還元あり">
+
+      <label>明細カテゴリの一括変更 (任意)</label>
+      <select id="storeOvBatchCat">
+        <option value="">--- (変更しない)</option>
+      </select>
+
+      <div style="background: var(--surface-subtle); border: 1px solid var(--border-color); padding: 12px; border-radius: 16px; margin-bottom: 14px;">
+        <label style="display:flex; align-items:center; gap:5px; margin-bottom:8px; color:var(--green-text);">
+          <span class="material-symbols-outlined" style="font-size:16px;">toll</span> この店のお会計にポイント利用を追加 (任意)
+        </label>
+        <div style="display: flex; gap: 8px;">
+          <select id="storeOvPointType" style="margin-bottom:0; flex:1;" onchange="window.handlePointTypeChange(this)">
+            <option value="">追加しない</option>
+          </select>
+          <input type="number" id="storeOvPointAmount" placeholder="利用円相当" min="0" style="margin-bottom:0; flex:1;">
+        </div>
+      </div>
+
+      <div style="display: flex; gap: 10px;">
+        <button type="button" onclick="closeStoreOverviewModal()" class="outline" style="flex: 1;">キャンセル</button>
+        <button type="button" onclick="saveStoreOverview()" style="flex: 1;">変更を保存</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- あとからポイント利用を追加モーダル -->
+  <div id="retroPointModal" class="modal-overlay hidden" style="z-index: 2650;">
+    <div class="modal-content" style="max-width: 420px;">
+      <h2 style="margin-bottom: 8px; display:flex; align-items:center; gap:8px;">
+        <span class="material-symbols-outlined" style="color:var(--green-text);">toll</span> あとからポイント利用を追加
+      </h2>
+      <p style="font-size: 12px; color: var(--text-muted); margin: 0 0 14px 0;">
+        記録済みのお会計や任意の店舗・日付に対して、後からポイント値引き（節約額）を追加できます。
+      </p>
+
+      <label>過去のお会計から選ぶ (日付・店名を自動入力)</label>
+      <select id="retroPointVisitSelect" onchange="onRetroVisitSelected(this.value)"></select>
+
+      <label>日付</label>
+      <div style="display: flex; gap: 8px; margin-bottom: 16px;">
+        <input type="date" id="retroPointDate" style="margin-bottom: 0; flex: 1;">
+        <button type="button" onclick="document.getElementById('retroPointDate').value = window.localDateStr()" class="outline" style="padding: 0 12px; font-size: 12px; white-space: nowrap;">TODAY</button>
+      </div>
+
+      <label>店名</label>
+      <input type="text" id="retroPointStore" list="knownStoresDatalist" placeholder="例: セブンイレブン">
+      <datalist id="knownStoresDatalist"></datalist>
+
+      <div style="display: flex; gap: 8px;">
+        <div style="flex: 1;">
+          <label>ポイント種類</label>
+          <select id="retroPointType" onchange="window.handlePointTypeChange(this)"></select>
+        </div>
+        <div style="flex: 1;">
+          <label>利用ポイント (円相当)</label>
+          <input type="number" id="retroPointAmount" min="1" placeholder="例: 200">
+        </div>
+      </div>
+
+      <label>備考 (メモ)</label>
+      <input type="text" id="retroPointMemo" placeholder="例: ポイントあとから反映">
+
+      <div style="display: flex; gap: 10px; margin-top: 6px;">
+        <button type="button" onclick="closeRetroPointModal()" class="outline" style="flex: 1;">キャンセル</button>
+        <button type="button" onclick="saveRetroPointUsage()" style="flex: 1;">ポイントを追加</button>
+      </div>
     </div>
   </div>
 
@@ -1748,25 +2206,68 @@
     setTimeout(() => el.classList.remove('input-shake'), 320);
   }
 
-  // タブのスライドピル位置を計算
-  window.updateMainTabGlider = function() {
-    const bar = document.getElementById('mainTabsBar');
-    const glider = document.getElementById('mainTabGlider');
-    if (!bar || !glider) return;
-    const activeTab = bar.querySelector('.tab.active:not(.hidden)');
-    if (!activeTab || bar.offsetWidth === 0) {
-      bar.classList.remove('has-glider');
-      glider.style.opacity = '0';
-      return;
+  // ナビゲーションドロワーの開閉制御 (220ms ease-out / 170ms ease-in・途中再操作対応)
+  window.openNavDrawer = function() {
+    const overlay = document.getElementById('navDrawerOverlay');
+    const btn = document.getElementById('navDrawerToggleBtn');
+    openAnimatedOverlay(overlay, btn);
+  };
+  window.closeNavDrawer = function() {
+    const overlay = document.getElementById('navDrawerOverlay');
+    if (overlay && !overlay.classList.contains('hidden')) {
+      closeAnimatedOverlay(overlay);
     }
-    bar.classList.add('has-glider');
-    glider.style.width = `${activeTab.offsetWidth}px`;
-    glider.style.transform = `translateX(${activeTab.offsetLeft}px)`;
-    glider.style.opacity = '1';
+  };
+  window.toggleNavDrawer = function() {
+    const overlay = document.getElementById('navDrawerOverlay');
+    if (!overlay) return;
+    if (overlay.classList.contains('is-open')) window.closeNavDrawer();
+    else window.openNavDrawer();
+  };
+
+  window.updateMainTabGlider = function() {
+    const activeTab = document.querySelector('#mainTabsBar .tab.active');
+    if (activeTab) {
+      const icon = activeTab.getAttribute('data-tab-icon') || 'edit_note';
+      const lbl = activeTab.getAttribute('data-tab-label') || activeTab.textContent.trim();
+      const iconEl = document.getElementById('currentNavIcon');
+      const titleEl = document.getElementById('currentNavTitle');
+      if (iconEl) iconEl.textContent = icon;
+      if (titleEl) titleEl.textContent = lbl;
+    }
+    const curBook = (window.books || []).find(b => b.id === window.currentBookId);
+    const chipName = document.getElementById('drawerCurrentBookName');
+    if (chipName && curBook) chipName.textContent = curBook.name;
   };
   window.addEventListener('resize', () => window.updateMainTabGlider());
 
-  // Escキーおよびモーダル背景クリックでのスムーズなクローズ
+  // 左端からのスワイプでドロワーを開く / ドロワー上での左スワイプで閉じる
+  let drawerTouchStartX = 0, drawerTouchStartY = 0, drawerEdgeReady = false;
+  document.addEventListener('touchstart', (ev) => {
+    const t = ev.touches?.[0];
+    if (!t || !window.currentUser) return;
+    drawerTouchStartX = t.clientX;
+    drawerTouchStartY = t.clientY;
+    const overlay = document.getElementById('navDrawerOverlay');
+    const isOpen = overlay && overlay.classList.contains('is-open');
+    drawerEdgeReady = isOpen || (t.clientX <= 22 && openOverlayStack.length === 0);
+  }, { passive: true });
+
+  document.addEventListener('touchend', (ev) => {
+    if (!drawerEdgeReady) return;
+    drawerEdgeReady = false;
+    const t = ev.changedTouches?.[0];
+    if (!t) return;
+    const dx = t.clientX - drawerTouchStartX;
+    const dy = Math.abs(t.clientY - drawerTouchStartY);
+    if (dy > 50) return;
+    const overlay = document.getElementById('navDrawerOverlay');
+    const isOpen = overlay && overlay.classList.contains('is-open');
+    if (!isOpen && dx > 55) window.openNavDrawer();
+    else if (isOpen && dx < -55) window.closeNavDrawer();
+  }, { passive: true });
+
+  // Escキーおよび背景クリックでのスムーズなクローズ
   document.addEventListener('keydown', (ev) => {
     if (ev.key !== 'Escape') return;
     const menu = document.getElementById('contextMenu');
@@ -1790,6 +2291,10 @@
   });
 
   document.addEventListener('click', (ev) => {
+    if (ev.target instanceof HTMLElement && ev.target.id === 'navDrawerOverlay') {
+      window.closeNavDrawer();
+      return;
+    }
     const overlay = ev.target instanceof HTMLElement && ev.target.classList.contains('modal-overlay') ? ev.target : null;
     if (!overlay || !overlay.classList.contains('is-open')) return;
     if (overlay.id === 'dialogModal') {
@@ -1985,9 +2490,24 @@
     return out;
   }
 
+  function extractTimestampFromId(idStr) {
+    const m = String(idStr || '').match(/(\d{10,15})/);
+    return m ? Number(m[1]) : 0;
+  }
+
+  function getRecordTimestamp(e) {
+    if (e && Number.isFinite(Number(e.createdAt)) && Number(e.createdAt) > 0) {
+      return Number(e.createdAt);
+    }
+    return extractTimestampFromId(e?.id);
+  }
+
   function sanitizeExpense(raw) {
     const e = { ...raw };
     e.id = String(e.id || (Date.now().toString() + Math.random().toString(36).substring(2, 9)));
+    e.createdAt = (Number.isFinite(Number(e.createdAt)) && Number(e.createdAt) > 0)
+      ? Math.round(Number(e.createdAt))
+      : (extractTimestampFromId(e.id) || Date.now());
     e.appUserId = String(e.appUserId ?? window.currentUser ?? '');
     e.bookId = String(e.bookId || window.currentBookId || 'default');
     e.date = String(e.date || window.localDateStr());
@@ -2403,7 +2923,7 @@ Data:${JSON.stringify(legacyExpenses.map(e => ({id: e.id, name: e.name, store: e
     income: { title: '<span class="material-symbols-outlined">payments</span> 収入', desc: "給与や副業などの収入を記録します。" },
     schedule: { title: '<span class="material-symbols-outlined">event_upcoming</span> 予定・固定費・貸借', desc: "支払予定、1日刻みで設定・編集できる毎月固定費、友人・家族との貸し借りを管理します。" },
     swipe: { title: '<span class="material-symbols-outlined">cleaning_services</span> 整理', desc: "出費が「必要」か「無駄」かを振り返ります。" },
-    history: { title: '<span class="material-symbols-outlined">history</span> 履歴', desc: "店ごとにまとめて複数選択編集・削除、または個別タップで修正できます。" },
+    history: { title: '<span class="material-symbols-outlined">history</span> 履歴', desc: "項目を長押しすると「変更・複数選択・削除」メニューが開き、店名を長押しすると店舗の概要メモやジャンル・ポイント利用追加を編集できます。店舗は記録時刻の新しい順（降順）に並びます。" },
     analysis: { title: '<span class="material-symbols-outlined">bar_chart</span> 分析', desc: "割引・ポイント利用を負の値として集計し、節約額の可視化と出費総額からの相殺を行います。" },
     settings: { title: '<span class="material-symbols-outlined">settings</span> 設定', desc: "カテゴリ設定、アカウント変更、データの入出力を行います。" },
     book: { title: '<span class="material-symbols-outlined">menu_book</span> ブック管理', desc: "最大3つまで帳簿を分けて管理できます。" }
@@ -3051,14 +3571,25 @@ Data:${JSON.stringify(legacyExpenses.map(e => ({id: e.id, name: e.name, store: e
   window.savePointTypes = function() { storageSet(`point_types_${window.currentUser}`, JSON.stringify(window.pointTypes)); };
 
   window.updatePointTypeSelect = function() {
-    const select = document.getElementById('ocrPointType');
-    if (!select) return;
-    const currentVal = select.value;
-    let html = '<option value="">ポイントを使わない</option>';
-    window.pointTypes.forEach(p => html += `<option value="${escHtml(p)}">${escHtml(p)}</option>`);
-    html += '<option value="NEW">+ 新しいポイントを追加...</option>';
-    select.innerHTML = html;
-    if (currentVal && currentVal !== 'NEW') select.value = currentVal;
+    const configs = [
+      { id: 'ocrPointType', emptyLabel: 'ポイントを使わない' },
+      { id: 'storeOvPointType', emptyLabel: '追加しない' },
+      { id: 'retroPointType', emptyLabel: '' }
+    ];
+    configs.forEach(({ id, emptyLabel }) => {
+      const select = document.getElementById(id);
+      if (!select) return;
+      const currentVal = select.value;
+      let html = emptyLabel ? `<option value="">${emptyLabel}</option>` : '';
+      window.pointTypes.forEach(p => { html += `<option value="${escHtml(p)}">${escHtml(p)}</option>`; });
+      html += '<option value="NEW">+ 新しいポイントを追加...</option>';
+      select.innerHTML = html;
+      if (currentVal && currentVal !== 'NEW' && window.pointTypes.includes(currentVal)) {
+        select.value = currentVal;
+      } else if (!emptyLabel && window.pointTypes.length > 0) {
+        select.value = window.pointTypes[0];
+      }
+    });
   };
 
   window.handlePointTypeChange = async function(select) {
@@ -3073,27 +3604,41 @@ Data:${JSON.stringify(legacyExpenses.map(e => ({id: e.id, name: e.name, store: e
         window.updatePointTypeSelect();
         select.value = val;
       } else {
-        select.value = '';
+        select.value = select.id === 'retroPointType' ? (window.pointTypes[0] || '') : '';
       }
     }
   };
 
-  window.showContextMenu = function(targetElement, items) {
+  window.showContextMenu = function(targetElement, items, coords = null) {
     const menu = document.getElementById('contextMenu');
     if (!menu || !targetElement) return;
     if (menu._closeTimer) { clearTimeout(menu._closeTimer); menu._closeTimer = null; }
+    if (menu._activeTargetEl) menu._activeTargetEl.classList.remove('lp-active-target');
     menu._returnFocusEl = targetElement;
-    menu.innerHTML = items.map(item => `
-      <button class="context-menu-btn" onclick="${item.action}; closeContextMenu();" style="color: ${item.color || 'var(--text-color)'};">
-        <span class="material-symbols-outlined" style="font-size:16px;">${item.icon}</span> ${item.label}
-      </button>
-    `).join('');
-    const rect = targetElement.getBoundingClientRect();
-    const maxLeft = Math.max(10, window.innerWidth - 176);
-    menu.style.left = Math.min(maxLeft, Math.max(10, rect.left)) + 'px';
-    menu.style.top = (rect.bottom + 6) + 'px';
+    menu._activeTargetEl = targetElement;
+    targetElement.classList.add('lp-active-target');
+
+    menu.innerHTML = items.map(item => item.divider
+      ? '<div class="context-menu-divider" role="separator"></div>'
+      : `<button type="button" class="context-menu-btn" onclick="${item.action}; closeContextMenu();" style="color: ${item.color || 'var(--text-color)'};">
+          <span class="material-symbols-outlined" style="font-size:17px;">${item.icon}</span> ${item.label}
+        </button>`
+    ).join('');
+
     menu.classList.remove('hidden');
     menu.inert = false;
+    const rect = targetElement.getBoundingClientRect();
+    const menuW = Math.max(162, menu.offsetWidth || 168);
+    const menuH = Math.max(120, menu.offsetHeight || 136);
+    let left = coords ? coords.x : rect.left;
+    let top = coords ? (coords.y + 8) : (rect.bottom + 6);
+    if (left + menuW > window.innerWidth - 12) left = window.innerWidth - menuW - 12;
+    if (left < 12) left = 12;
+    if (top + menuH > window.innerHeight - 12) {
+      top = Math.max(12, (coords ? coords.y : rect.top) - menuH - 8);
+    }
+    menu.style.left = `${left}px`;
+    menu.style.top = `${top}px`;
     targetElement.setAttribute('aria-expanded', 'true');
     void menu.offsetWidth;
     requestAnimationFrame(() => menu.classList.add('is-open'));
@@ -3102,6 +3647,10 @@ Data:${JSON.stringify(legacyExpenses.map(e => ({id: e.id, name: e.name, store: e
   window.closeContextMenu = function() {
     const menu = document.getElementById('contextMenu');
     if (!menu || menu.classList.contains('hidden')) return;
+    if (menu._activeTargetEl) {
+      menu._activeTargetEl.classList.remove('lp-active-target');
+      menu._activeTargetEl = null;
+    }
     if (menu._returnFocusEl) {
       menu._returnFocusEl.setAttribute('aria-expanded', 'false');
       if (menu.contains(document.activeElement) && typeof menu._returnFocusEl.focus === 'function') {
@@ -3124,64 +3673,154 @@ Data:${JSON.stringify(legacyExpenses.map(e => ({id: e.id, name: e.name, store: e
     }
   });
 
-  window.dragState = { active: false, timer: null, el: null, clone: null, type: '', index: -1, id: null, startX: 0, startY: 0, shiftX: 0, shiftY: 0 };
+  // ==========================================
+  // 帳簿・設定項目の「つかんで動かす」なめらかFLIPドラッグ＆ドロップ
+  // ==========================================
+  window.dragState = {
+    active: false, settling: false, timer: null, el: null, wrap: null,
+    type: '', index: -1, id: null, startX: 0, startY: 0,
+    originLeft: 0, originTop: 0, lastSwapTime: 0
+  };
 
   window.initDrag = function(e, type, index, id) {
     if (e.button !== undefined && e.button !== 0) return;
+    if (window.dragState.settling) return;
     if (window.dragState.timer) clearTimeout(window.dragState.timer);
+    const el = e.currentTarget.closest('.settings-item') || e.currentTarget.closest('.book-tab');
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    const clientX = e.clientX ?? e.touches?.[0]?.clientX ?? rect.left;
+    const clientY = e.clientY ?? e.touches?.[0]?.clientY ?? rect.top;
+
     window.dragState = {
       active: false,
-      el: e.currentTarget.closest('.settings-item') || e.currentTarget.closest('.book-tab'),
-      type, index, id,
-      startX: e.clientX || e.touches?.[0]?.clientX || 0,
-      startY: e.clientY || e.touches?.[0]?.clientY || 0,
-      shiftX: 0, shiftY: 0
+      settling: false,
+      timer: null,
+      el,
+      wrap: null,
+      type,
+      index,
+      id,
+      startX: clientX,
+      startY: clientY,
+      curX: clientX,
+      curY: clientY,
+      originLeft: rect.left,
+      originTop: rect.top,
+      lastSwapTime: 0
     };
-    if (!window.dragState.el) return;
-    const rect = window.dragState.el.getBoundingClientRect();
-    window.dragState.shiftX = window.dragState.startX - rect.left;
-    window.dragState.shiftY = window.dragState.startY - rect.top;
-    window.dragState.timer = setTimeout(startCustomDrag, 200);
-    document.addEventListener('pointermove', onCustomDragMove, {passive: false});
+    window.dragState.timer = setTimeout(startCustomDrag, 190);
+    document.addEventListener('pointermove', onCustomDragMove, { passive: false });
     document.addEventListener('pointerup', onCustomDragEnd);
+    document.addEventListener('pointercancel', onCustomDragEnd);
   };
 
   function startCustomDrag() {
     const state = window.dragState;
-    if (!state.el) return;
+    if (!state.el || state.active) return;
     state.active = true;
     window.closeContextMenu();
+    try { navigator.vibrate?.(10); } catch {}
+
     const rect = state.el.getBoundingClientRect();
-    state.clone = state.el.cloneNode(true);
-    state.clone.style.cssText = `position:fixed;left:${rect.left}px;top:${rect.top}px;width:${rect.width}px;height:${rect.height}px;z-index:9999;opacity:0.9;box-shadow:0 8px 16px rgba(0,0,0,0.2);pointer-events:none;margin:0;transform:scale(1.02);`;
-    document.body.appendChild(state.clone);
-    state.el.style.opacity = '0.2';
+    state.originLeft = rect.left;
+    state.originTop = rect.top;
+
+    const wrap = document.createElement('div');
+    wrap.className = 'drag-floating-wrap';
+    wrap.style.left = `${rect.left}px`;
+    wrap.style.top = `${rect.top}px`;
+    wrap.style.width = `${rect.width}px`;
+    wrap.style.height = `${rect.height}px`;
+    const dx = (state.curX || state.startX) - state.startX;
+    const dy = (state.curY || state.startY) - state.startY;
+    wrap.style.transform = `translate3d(${dx}px, ${dy}px, 0)`;
+
+    const cloneInner = state.el.cloneNode(true);
+    cloneInner.classList.add('drag-floating-inner');
+    cloneInner.removeAttribute('onpointerdown');
+    wrap.appendChild(cloneInner);
+    document.body.appendChild(wrap);
+    state.wrap = wrap;
+
+    state.el.classList.add('is-drag-placeholder');
+    if (!prefersReducedMotion()) {
+      requestAnimationFrame(() => wrap.classList.add('is-lifted'));
+    }
+  }
+
+  function reorderWithFLIP(container, draggedEl, insertBeforeNode, dragType) {
+    const siblings = Array.from(container.querySelectorAll(`[data-drag-type="${dragType}"]`));
+    const firstRects = new Map();
+    siblings.forEach(node => firstRects.set(node, node.getBoundingClientRect()));
+
+    container.insertBefore(draggedEl, insertBeforeNode);
+
+    if (prefersReducedMotion()) return;
+    siblings.forEach(node => {
+      const first = firstRects.get(node);
+      const last = node.getBoundingClientRect();
+      if (!first) return;
+      const dx = first.left - last.left;
+      const dy = first.top - last.top;
+      if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) return;
+      if (node._flipAnim) {
+        try { node._flipAnim.cancel(); } catch {}
+      }
+      node._flipAnim = node.animate(
+        [
+          { transform: `translate3d(${dx}px, ${dy}px, 0)` },
+          { transform: 'translate3d(0, 0, 0)' }
+        ],
+        { duration: 220, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+      );
+      node._flipAnim.onfinish = () => { node._flipAnim = null; };
+    });
   }
 
   function onCustomDragMove(e) {
     const state = window.dragState;
-    if (!state.el) return;
-    const currentX = e.clientX || e.touches?.[0]?.clientX || 0;
-    const currentY = e.clientY || e.touches?.[0]?.clientY || 0;
+    if (!state.el || state.settling) return;
+    const currentX = e.clientX ?? e.touches?.[0]?.clientX ?? state.startX;
+    const currentY = e.clientY ?? e.touches?.[0]?.clientY ?? state.startY;
+    state.curX = currentX;
+    state.curY = currentY;
+
     if (!state.active) {
-      if (Math.abs(currentX - state.startX) > 8 || Math.abs(currentY - state.startY) > 8) {
+      if (Math.abs(currentX - state.startX) > 7 || Math.abs(currentY - state.startY) > 7) {
         clearTimeout(state.timer);
         startCustomDrag();
-      } else return;
+      } else {
+        return;
+      }
     }
     e.preventDefault();
-    state.clone.style.left = (currentX - state.shiftX) + 'px';
-    state.clone.style.top = (currentY - state.shiftY) + 'px';
-    state.clone.style.display = 'none';
+
+    const dx = currentX - state.startX;
+    const dy = currentY - state.startY;
+    if (state.wrap) {
+      // bookTabは横軸中心＋わずかな縦追従で自然な手触りにする
+      const effDy = state.type === 'bookTab' ? dy * 0.32 : dy;
+      state.wrap.style.transform = `translate3d(${dx}px, ${effDy}px, 0)`;
+    }
+
+    const now = performance.now();
+    if (now - state.lastSwapTime < 110) return;
+
     const elemBelow = document.elementFromPoint(currentX, currentY);
-    state.clone.style.display = '';
     if (!elemBelow) return;
     const dropTarget = elemBelow.closest(`[data-drag-type="${state.type}"]`);
-    if (dropTarget && dropTarget !== state.el) {
+    if (dropTarget && dropTarget !== state.el && dropTarget.parentNode === state.el.parentNode) {
       const container = state.el.parentNode;
       const targetRect = dropTarget.getBoundingClientRect();
-      const isNext = state.type === 'bookTab' ? (currentX > targetRect.left + targetRect.width / 2) : (currentY > targetRect.top + targetRect.height / 2);
-      container.insertBefore(state.el, isNext ? dropTarget.nextSibling : dropTarget);
+      const isNext = state.type === 'bookTab'
+        ? (currentX > targetRect.left + targetRect.width * 0.5)
+        : (currentY > targetRect.top + targetRect.height * 0.5);
+      const nextNode = isNext ? dropTarget.nextSibling : dropTarget;
+      if (nextNode !== state.el && state.el.nextSibling !== nextNode) {
+        state.lastSwapTime = now;
+        reorderWithFLIP(container, state.el, nextNode, state.type);
+      }
     }
   }
 
@@ -3190,19 +3829,42 @@ Data:${JSON.stringify(legacyExpenses.map(e => ({id: e.id, name: e.name, store: e
     clearTimeout(state.timer);
     document.removeEventListener('pointermove', onCustomDragMove);
     document.removeEventListener('pointerup', onCustomDragEnd);
-    if (state.active) {
-      if (state.clone) state.clone.remove();
-      if (state.el) state.el.style.opacity = '1';
-      applyReorderFromDOM(state.type);
-    } else if (state.type === 'bookTab') {
+    document.removeEventListener('pointercancel', onCustomDragEnd);
+
+    if (state.active && state.el) {
+      const finishDrop = () => {
+        if (state.wrap) state.wrap.remove();
+        if (state.el) state.el.classList.remove('is-drag-placeholder');
+        applyReorderFromDOM(state.type);
+        window.dragState = { active: false, settling: false, el: null };
+      };
+
+      if (state.wrap && !prefersReducedMotion()) {
+        state.settling = true;
+        const targetRect = state.el.getBoundingClientRect();
+        const settleX = targetRect.left - state.originLeft;
+        const settleY = targetRect.top - state.originTop;
+        state.wrap.classList.remove('is-lifted');
+        state.wrap.classList.add('is-settling');
+        void state.wrap.offsetWidth;
+        state.wrap.style.transform = `translate3d(${settleX}px, ${settleY}px, 0)`;
+        setTimeout(finishDrop, 180);
+      } else {
+        finishDrop();
+      }
+      return;
+    } else if (state.type === 'bookTab' && state.el) {
       if (state.id === window.currentBookId) {
         window.showContextMenu(state.el, [
           { label: '名前を変更', icon: 'edit', action: `promptRenameBook('${state.id}')` },
+          { divider: true },
           { label: '削除', icon: 'delete', color: 'var(--red-text)', action: `confirmDeleteBook('${state.id}')` }
         ]);
-      } else window.switchBook(state.id);
+      } else {
+        window.switchBook(state.id);
+      }
     }
-    window.dragState = { active: false, el: null };
+    window.dragState = { active: false, settling: false, el: null };
   }
 
   function applyReorderFromDOM(type) {
@@ -3210,11 +3872,22 @@ Data:${JSON.stringify(legacyExpenses.map(e => ({id: e.id, name: e.name, store: e
       const container = type === 'bookTab' ? document.getElementById('bookTabsContainer') : document.getElementById('bookSettingList');
       const newOrderIds = Array.from(container.querySelectorAll('[data-drag-id]')).map(el => el.getAttribute('data-drag-id'));
       const newBooks = newOrderIds.map(id => window.books.find(x => x.id === id)).filter(Boolean);
-      if (newBooks.length === window.books.length) { window.books = newBooks; window.saveBooks(); }
+      if (newBooks.length === window.books.length) {
+        window.books = newBooks;
+        storageSet(`books_${window.currentUser}`, JSON.stringify(window.books));
+        storageSet(`currentBookId_${window.currentUser}`, window.currentBookId);
+        // ドラッグ完了側のコンテナはちらつき防止のためDOM順を維持し、もう一方のみ同期描画
+        if (type === 'bookTab') window.renderBookSettings();
+        else window.renderBookTabs();
+        window.updateMainTabGlider();
+      }
     } else if (type === 'categorySetting') {
       const container = document.getElementById('categorySettingList');
       const newCats = Array.from(container.querySelectorAll('[data-cat-name]')).map(el => el.getAttribute('data-cat-name'));
-      if (newCats.length === window.userCategories.length) { window.userCategories = newCats; window.saveUserSettings(); }
+      if (newCats.length === window.userCategories.length) {
+        window.userCategories = newCats;
+        window.saveUserSettings();
+      }
     }
   }
 
@@ -3246,6 +3919,21 @@ Data:${JSON.stringify(legacyExpenses.map(e => ({id: e.id, name: e.name, store: e
     if (index > -1) window.deleteCustomCategory(index);
   };
 
+  window.storeProfiles = {};
+  window.loadStoreProfiles = function() {
+    if (!window.currentUser) return;
+    const raw = storageGet(`store_profiles_${window.currentUser}_${window.currentBookId}`);
+    if (raw) {
+      try { window.storeProfiles = JSON.parse(raw) || {}; } catch { window.storeProfiles = {}; }
+    } else {
+      window.storeProfiles = {};
+    }
+  };
+  window.saveStoreProfiles = function() {
+    if (!window.currentUser) return;
+    storageSet(`store_profiles_${window.currentUser}_${window.currentBookId}`, JSON.stringify(window.storeProfiles || {}));
+  };
+
   window.loadBooks = function() {
     const savedBooks = storageGet(`books_${window.currentUser}`);
     if (savedBooks) { try { window.books = JSON.parse(savedBooks); } catch {} }
@@ -3255,7 +3943,9 @@ Data:${JSON.stringify(legacyExpenses.map(e => ({id: e.id, name: e.name, store: e
     window.renderBookTabs();
     window.renderBookSettings();
     window.loadUserSettings();
+    window.loadStoreProfiles();
     window.loadSchedules();
+    window.updateMainTabGlider();
   };
 
   window.saveBooks = function() {
@@ -3263,17 +3953,21 @@ Data:${JSON.stringify(legacyExpenses.map(e => ({id: e.id, name: e.name, store: e
     storageSet(`currentBookId_${window.currentUser}`, window.currentBookId);
     window.renderBookTabs();
     window.renderBookSettings();
+    window.updateMainTabGlider();
     refreshCurrentUserLocalData();
   };
 
   window.switchBook = function(bookId) {
     if (window.currentBookId === bookId) return;
     window.selectedExpenseIds.clear();
+    window.isMultiSelectMode = false;
     window.currentBookId = bookId;
     storageSet(`currentBookId_${window.currentUser}`, window.currentBookId);
     window.renderBookTabs();
     window.loadUserSettings();
+    window.loadStoreProfiles();
     window.loadSchedules();
+    window.updateMainTabGlider();
     refreshCurrentUserLocalData();
   };
 
@@ -3612,7 +4306,7 @@ Data:${JSON.stringify(legacyExpenses.map(e => ({id: e.id, name: e.name, store: e
       if (pts) storageSet(`point_types_${newId}`, pts);
 
       for (const bk of (window.books || [{ id: 'default' }])) {
-        ['custom_categories', 'ai_auto_category', 'subs', 'sched', 'loans'].forEach(prefix => {
+        ['custom_categories', 'ai_auto_category', 'subs', 'sched', 'loans', 'store_profiles'].forEach(prefix => {
           const val = storageGet(`${prefix}_${oldId}_${bk.id}`);
           if (val !== null) storageSet(`${prefix}_${newId}_${bk.id}`, val);
         });
@@ -3707,6 +4401,8 @@ Data:${JSON.stringify(legacyExpenses.map(e => ({id: e.id, name: e.name, store: e
     const userIncs = allIncomes.filter(i => i.appUserId === window.currentUser);
     const backup = {
       books: window.books,
+      storeProfiles: window.storeProfiles || {},
+      pointTypes: window.pointTypes || [],
       expenses: userExps.length > 0 ? userExps : window.expenses,
       incomes: userIncs.length > 0 ? userIncs : window.incomes
     };
@@ -3731,6 +4427,14 @@ Data:${JSON.stringify(legacyExpenses.map(e => ({id: e.id, name: e.name, store: e
             backup.books.forEach(bk => { if (!window.books.find(b => b.id === bk.id)) window.books.push(bk); });
             window.saveBooks();
           }
+          if (backup.storeProfiles && typeof backup.storeProfiles === 'object') {
+            window.storeProfiles = { ...(window.storeProfiles || {}), ...backup.storeProfiles };
+            window.saveStoreProfiles();
+          }
+          if (Array.isArray(backup.pointTypes)) {
+            backup.pointTypes.forEach(pt => { if (pt && !window.pointTypes.includes(pt)) window.pointTypes.push(pt); });
+            window.savePointTypes();
+          }
           if (backup.expenses) {
             for (const item of backup.expenses) { item.appUserId = window.currentUser; if (!item.bookId) item.bookId = 'default'; await fsSaveExpense(item); }
           }
@@ -3753,16 +4457,33 @@ Data:${JSON.stringify(legacyExpenses.map(e => ({id: e.id, name: e.name, store: e
     window.renderCharts();
   };
 
+  const NAV_SECTION_META = {
+    record: { icon: 'edit_note', label: '記録' },
+    income: { icon: 'payments', label: '収入' },
+    schedule: { icon: 'event_upcoming', label: '予定' },
+    swipe: { icon: 'swipe', label: '整理' },
+    history: { icon: 'history', label: '履歴' },
+    analysis: { icon: 'donut_large', label: '分析' },
+    settings: { icon: 'settings', label: '設定' },
+    admin: { icon: 'admin_panel_settings', label: '管理者' }
+  };
+
   window.switchTab = function(tabId, element) {
     document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
     document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
-    if (element) {
-      element.classList.add('active');
-      try { element.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', inline: 'nearest', block: 'nearest' }); } catch {}
-    }
+    const targetTab = element || document.querySelector(`#mainTabsBar .tab[data-tab-id="${tabId}"]`);
+    if (targetTab) targetTab.classList.add('active');
     const panel = document.getElementById(tabId);
     if (panel) panel.classList.add('active');
+    const meta = NAV_SECTION_META[tabId];
+    if (meta) {
+      const iconEl = document.getElementById('currentNavIcon');
+      const titleEl = document.getElementById('currentNavTitle');
+      if (iconEl) iconEl.textContent = meta.icon;
+      if (titleEl) titleEl.textContent = meta.label;
+    }
     window.updateMainTabGlider();
+    window.closeNavDrawer();
     if (tabId === 'history') window.updateHistoryTree();
     if (tabId === 'income') window.updateIncomeHistoryTree();
     if (tabId === 'schedule') window.renderSchedules();
@@ -3799,23 +4520,105 @@ Data:${JSON.stringify(legacyExpenses.map(e => ({id: e.id, name: e.name, store: e
     dl.innerHTML = [...new Set(window.incomes.map(i => i.source))].map(s => `<option value="${escHtml(s)}">`).join('');
   };
 
+  window.selectedIncomeIds = new Set();
+  window.isIncomeMultiSelectMode = false;
+
+  function updateIncomeBulkBarUI() {
+    const validIds = new Set(window.incomes.map(i => String(i.id)));
+    window.selectedIncomeIds.forEach(id => { if (!validIds.has(String(id))) window.selectedIncomeIds.delete(id); });
+    if (window.selectedIncomeIds.size === 0 && !window.isIncomeMultiSelectMode) {
+      document.getElementById('incomeBulkBar')?.classList.add('hidden');
+      document.getElementById('incomeHistoryList')?.classList.remove('multi-select-active');
+      return;
+    }
+    const bar = document.getElementById('incomeBulkBar');
+    if (bar) {
+      bar.classList.remove('hidden');
+      document.getElementById('incomeSelectedCount').textContent = `${window.selectedIncomeIds.size}件選択中`;
+    }
+    document.getElementById('incomeHistoryList')?.classList.add('multi-select-active');
+  }
+
+  window.toggleIncomeSelect = function(id, ev) {
+    if (ev) ev.stopPropagation();
+    const sid = String(id);
+    if (window.selectedIncomeIds.has(sid)) window.selectedIncomeIds.delete(sid);
+    else window.selectedIncomeIds.add(sid);
+    if (window.selectedIncomeIds.size === 0) window.isIncomeMultiSelectMode = false;
+    window.updateIncomeHistoryTree();
+  };
+
+  window.startIncomeMultiSelect = function(id) {
+    window.isIncomeMultiSelectMode = true;
+    if (id) window.selectedIncomeIds.add(String(id));
+    window.updateIncomeHistoryTree();
+  };
+
+  window.clearSelectedIncomes = function() {
+    window.selectedIncomeIds.clear();
+    window.isIncomeMultiSelectMode = false;
+    window.updateIncomeHistoryTree();
+  };
+
+  window.deleteSingleIncomeById = async function(id) {
+    const sid = String(id);
+    const inc = window.incomes.find(i => String(i.id) === sid);
+    if (!inc) return;
+    if (await confirmDialog(`収入「${inc.source}（¥${inc.amount.toLocaleString()}）」を削除しますか？`)) {
+      await fsDeleteIncome(sid);
+      window.selectedIncomeIds.delete(sid);
+      window.updateIncomeHistoryTree();
+      notify("削除しました");
+    }
+  };
+
+  window.deleteSelectedIncomes = async function() {
+    if (!window.selectedIncomeIds.size) return;
+    const ids = [...window.selectedIncomeIds];
+    if (!(await confirmDialog(`選択した収入記録（${ids.length}件）を削除しますか？`))) return;
+    for (const id of ids) await fsDeleteIncome(id);
+    window.selectedIncomeIds.clear();
+    window.isIncomeMultiSelectMode = false;
+    window.updateIncomeHistoryTree();
+    notify("削除しました");
+  };
+
+  window.handleIncomeRowClick = function(id, ev) {
+    if (window._suppressClickUntil && Date.now() < window._suppressClickUntil) return;
+    if (window.isIncomeMultiSelectMode || window.selectedIncomeIds.size > 0) {
+      window.toggleIncomeSelect(id, ev);
+    } else {
+      window.openEditIncomeModal(id);
+    }
+  };
+
   window.updateIncomeHistoryTree = function() {
+    updateIncomeBulkBarUI();
     const list = document.getElementById('incomeHistoryList');
     if (!list) return;
     if (window.incomes.length === 0) {
-      list.innerHTML = '<p style="color:#888; font-size:12px;">収入履歴がありません</p>';
+      list.innerHTML = '<p style="color:#888; font-size:12px; padding:8px;">収入履歴がありません</p>';
       return;
     }
-    const sorted = [...window.incomes].sort((a, b) => b.date.localeCompare(a.date));
-    list.innerHTML = sorted.map(i => `
-      <div class="history-item" style="margin-left:0;" onclick="openEditIncomeModal('${i.id}')">
-        <div>
-          <div style="font-weight:bold; font-size:14px;">${escHtml(i.source)}</div>
-          <div style="font-size:12px; color:#888;">${escHtml(i.date)} ${i.memo ? `• ${escHtml(i.memo)}` : ''}</div>
+    const sorted = [...window.incomes].sort((a, b) => b.date.localeCompare(a.date) || (getRecordTimestamp(b) - getRecordTimestamp(a)));
+    list.innerHTML = sorted.map(i => {
+      const sid = String(i.id);
+      const checked = window.selectedIncomeIds.has(sid) ? 'checked' : '';
+      return `
+      <div class="history-item" style="margin-left:0;" data-lp-type="income" data-lp-id="${escHtml(sid)}" data-context-target="true" onclick="handleIncomeRowClick('${escJs(sid)}', event)">
+        <div style="display:flex; align-items:center; min-width:0;">
+          <span class="select-checkbox-wrap">
+            <input type="checkbox" ${checked} onclick="toggleIncomeSelect('${escJs(sid)}', event)" style="width:16px; height:16px; margin:0; cursor:pointer; flex-shrink:0;">
+          </span>
+          <div style="min-width:0;">
+            <div style="font-weight:bold; font-size:14px;">${escHtml(i.source)}</div>
+            <div style="font-size:12px; color:#888;">${escHtml(i.date)} ${i.memo ? `• ${escHtml(i.memo)}` : ''}</div>
+          </div>
         </div>
-        <div style="font-weight:bold; color:var(--green-text);">+¥${i.amount.toLocaleString()}</div>
-      </div>
-    `).join('');
+        <div style="font-weight:bold; color:var(--green-text); flex-shrink:0;">+¥${i.amount.toLocaleString()}</div>
+      </div>`;
+    }).join('');
+    updateIncomeBulkBarUI();
   };
 
   window.openEditIncomeModal = function(id) {
@@ -4189,6 +4992,7 @@ Rules:
   };
 
   window.saveExpense = async function() {
+    const nowTs = Date.now();
     const name = document.getElementById('inputName').value.trim() || "未入力";
     const unitPrice = parseInt(document.getElementById('inputUnitPrice').value) || 0;
     const qty = Math.max(1, parseInt(document.getElementById('inputQty').value) || 1);
@@ -4197,7 +5001,8 @@ Rules:
     const isDisc = cat === "割引" || unitPrice < 0;
 
     const expense = sanitizeExpense({
-      id: Date.now().toString() + Math.random().toString(36).substring(2, 9),
+      id: nowTs.toString() + Math.random().toString(36).substring(2, 9),
+      createdAt: nowTs,
       appUserId: window.currentUser,
       bookId: window.currentBookId,
       date: document.getElementById('inputDate').value || window.localDateStr(),
@@ -4223,11 +5028,12 @@ Rules:
   };
 
   // ==========================================
-  // 整理(スワイプ) & 履歴(店ごと一括選択・編集・削除)
+  // 整理(スワイプ) & 履歴(長押しメニュー・店舗概要編集・あとからポイント追加・記録時刻降順)
   // ==========================================
   window.updateUI = function() {
     const unreviewed = window.expenses.filter(e => e.isNecessary === null && !isDiscountOrPoint(e) && getItemCount(e) > 0);
     document.getElementById('badgeUnreviewed').innerText = unreviewed.length > 0 ? `(${unreviewed.length})` : '';
+    document.getElementById('drawerUnreadDot')?.classList.toggle('hidden', unreviewed.length === 0);
 
     const swipeArea = document.getElementById('swipeArea');
     if (unreviewed.length > 0) {
@@ -4326,39 +5132,428 @@ Rules:
     window.updateHistoryTree();
   };
 
+  window.isMultiSelectMode = false;
+  window._suppressClickUntil = 0;
+
   function updateBulkBarUI() {
     const validIds = new Set(window.expenses.map(e => String(e.id)));
     window.selectedExpenseIds.forEach(id => { if (!validIds.has(String(id))) window.selectedExpenseIds.delete(id); });
     const bar = document.getElementById('historyBulkBar');
+    const histContainer = document.getElementById('historyList');
     const cnt = window.selectedExpenseIds.size;
-    if (cnt > 0) {
-      bar.classList.remove('hidden');
-      document.getElementById('historySelectedCount').textContent = `${cnt}件選択中`;
+    if (cnt > 0 || window.isMultiSelectMode) {
+      bar?.classList.remove('hidden');
+      histContainer?.classList.add('multi-select-active');
+      const countEl = document.getElementById('historySelectedCount');
+      if (countEl) countEl.textContent = `${cnt}件選択中`;
     } else {
-      bar.classList.add('hidden');
+      bar?.classList.add('hidden');
+      histContainer?.classList.remove('multi-select-active');
     }
   }
 
+  window.startExpenseMultiSelect = function(idsCsv) {
+    window.isMultiSelectMode = true;
+    const ids = String(idsCsv || '').split(',').map(s => s.trim()).filter(Boolean);
+    ids.forEach(id => window.selectedExpenseIds.add(id));
+    window.updateHistoryTree();
+  };
+
   window.toggleExpenseSelect = function(id, ev) {
-    ev.stopPropagation();
+    if (ev) ev.stopPropagation();
     const sid = String(id);
     if (window.selectedExpenseIds.has(sid)) window.selectedExpenseIds.delete(sid);
     else window.selectedExpenseIds.add(sid);
-    updateBulkBarUI();
+    if (window.selectedExpenseIds.size === 0) window.isMultiSelectMode = false;
+    window.updateHistoryTree();
   };
 
   window.toggleGroupSelect = function(idsCsv, ev) {
-    ev.stopPropagation();
-    ev.preventDefault();
+    if (ev) { ev.stopPropagation(); ev.preventDefault(); }
+    window.isMultiSelectMode = true;
     const ids = idsCsv.split(',').map(s => s.trim()).filter(Boolean);
     const allIn = ids.every(id => window.selectedExpenseIds.has(id));
     ids.forEach(id => { if (allIn) window.selectedExpenseIds.delete(id); else window.selectedExpenseIds.add(id); });
+    if (window.selectedExpenseIds.size === 0) window.isMultiSelectMode = false;
     window.updateHistoryTree();
   };
 
   window.clearSelectedExpenses = function() {
     window.selectedExpenseIds.clear();
+    window.isMultiSelectMode = false;
     window.updateHistoryTree();
+  };
+
+  window.deleteSingleExpenseById = async function(id) {
+    const sid = String(id);
+    const e = window.expenses.find(x => String(x.id) === sid);
+    if (!e) return;
+    if (await confirmDialog(`「${e.name}（${fmtYen(getSignedAmount(e))}）」を削除しますか？`)) {
+      await fsDeleteExpense(sid);
+      window.selectedExpenseIds.delete(sid);
+      window.updateHistoryTree();
+      notify("削除しました");
+    }
+  };
+
+  window.handleExpenseRowClick = function(id, ev) {
+    if (window._suppressClickUntil && Date.now() < window._suppressClickUntil) return;
+    if (window.isMultiSelectMode || window.selectedExpenseIds.size > 0) {
+      window.toggleExpenseSelect(id, ev);
+    } else {
+      window.openEditModal(id);
+    }
+  };
+
+  // ==========================================
+  // 長押しコンテキストメニュー（「変更」「複数選択」「削除」 / 店舗長押しで概要変更）
+  // ==========================================
+  let lpTimer = null, lpPressFeedbackTimer = null, lpTargetEl = null, lpStartX = 0, lpStartY = 0;
+
+  function clearLongPressTimers() {
+    if (lpTimer) { clearTimeout(lpTimer); lpTimer = null; }
+    if (lpPressFeedbackTimer) { clearTimeout(lpPressFeedbackTimer); lpPressFeedbackTimer = null; }
+    if (lpTargetEl) { lpTargetEl.classList.remove('lp-pressing'); lpTargetEl = null; }
+  }
+
+  function openLongPressMenuForTarget(targetEl, coords) {
+    const lpType = targetEl.getAttribute('data-lp-type');
+    if (lpType === 'expense') {
+      const id = escJs(targetEl.getAttribute('data-lp-id') || '');
+      window.showContextMenu(targetEl, [
+        { label: '変更', icon: 'edit', action: `openEditModal('${id}')` },
+        { label: '複数選択', icon: 'checklist', action: `startExpenseMultiSelect('${id}')` },
+        { divider: true },
+        { label: '削除', icon: 'delete', color: 'var(--red-text)', action: `deleteSingleExpenseById('${id}')` }
+      ], coords);
+    } else if (lpType === 'store') {
+      const storeName = escJs(targetEl.getAttribute('data-lp-store') || '');
+      const dateStr = escJs(targetEl.getAttribute('data-lp-date') || '');
+      const idsCsv = escJs(targetEl.getAttribute('data-lp-ids') || '');
+      const label = escJs(dateStr ? `${dateStr} / ${targetEl.getAttribute('data-lp-store')}` : (targetEl.getAttribute('data-lp-store') || ''));
+      window.showContextMenu(targetEl, [
+        { label: '変更', icon: 'storefront', action: `openStoreOverviewModal('${storeName}', '${dateStr}', '${idsCsv}')` },
+        { label: '複数選択', icon: 'checklist', action: `startExpenseMultiSelect('${idsCsv}')` },
+        { divider: true },
+        { label: '削除', icon: 'delete', color: 'var(--red-text)', action: `deleteGroupByIds('${idsCsv}', '${label}')` }
+      ], coords);
+    } else if (lpType === 'income') {
+      const id = escJs(targetEl.getAttribute('data-lp-id') || '');
+      window.showContextMenu(targetEl, [
+        { label: '変更', icon: 'edit', action: `openEditIncomeModal('${id}')` },
+        { label: '複数選択', icon: 'checklist', action: `startIncomeMultiSelect('${id}')` },
+        { divider: true },
+        { label: '削除', icon: 'delete', color: 'var(--red-text)', action: `deleteSingleIncomeById('${id}')` }
+      ], coords);
+    }
+  }
+
+  document.addEventListener('pointerdown', (ev) => {
+    if (ev.button !== undefined && ev.button !== 0) return;
+    if (!(ev.target instanceof Element)) return;
+    if (ev.target.closest('button, input, select, a, #contextMenu')) return;
+    const target = ev.target.closest('[data-lp-type]');
+    if (!target) return;
+
+    clearLongPressTimers();
+    lpTargetEl = target;
+    lpStartX = ev.clientX || 0;
+    lpStartY = ev.clientY || 0;
+
+    lpPressFeedbackTimer = setTimeout(() => {
+      if (lpTargetEl) lpTargetEl.classList.add('lp-pressing');
+    }, 110);
+
+    lpTimer = setTimeout(() => {
+      const el = lpTargetEl;
+      clearLongPressTimers();
+      if (!el) return;
+      window._suppressClickUntil = Date.now() + 600;
+      try { navigator.vibrate?.(14); } catch {}
+      openLongPressMenuForTarget(el, { x: lpStartX, y: lpStartY });
+    }, 410);
+  });
+
+  document.addEventListener('pointermove', (ev) => {
+    if (!lpTimer) return;
+    if (Math.abs((ev.clientX || 0) - lpStartX) > 10 || Math.abs((ev.clientY || 0) - lpStartY) > 10) {
+      clearLongPressTimers();
+    }
+  });
+  document.addEventListener('pointerup', clearLongPressTimers);
+  document.addEventListener('pointercancel', clearLongPressTimers);
+
+  // 長押し直後の指離しクリック（アコーディオン開閉や編集モーダル誤発火）をキャプチャ段階で抑止
+  document.addEventListener('click', (ev) => {
+    if (window._suppressClickUntil && Date.now() < window._suppressClickUntil) {
+      if (ev.target instanceof Element && !ev.target.closest('#contextMenu')) {
+        ev.preventDefault();
+        ev.stopPropagation();
+      }
+    }
+  }, true);
+
+  // PCでの右クリックでも同じメニューを表示
+  document.addEventListener('contextmenu', (ev) => {
+    if (!(ev.target instanceof Element)) return;
+    const target = ev.target.closest('[data-lp-type]');
+    if (!target) return;
+    ev.preventDefault();
+    clearLongPressTimers();
+    openLongPressMenuForTarget(target, { x: ev.clientX, y: ev.clientY });
+  });
+
+  // ==========================================
+  // 店舗の概要・設定変更モーダル & あとからポイント利用追加
+  // ==========================================
+  window.storeOverviewTargetIds = [];
+  window.openStoreOverviewModal = function(storeName, dateStr = '', idsCsv = '') {
+    const profile = (window.storeProfiles && window.storeProfiles[storeName]) || {};
+    const visitIds = String(idsCsv || '').split(',').map(s => s.trim()).filter(Boolean);
+    const allStoreItems = window.expenses.filter(e => e.store === storeName);
+    window.storeOverviewTargetIds = visitIds.length ? visitIds : allStoreItems.map(e => String(e.id));
+
+    document.getElementById('storeOvOrigName').value = storeName;
+    document.getElementById('storeOvOrigDate').value = dateStr || '';
+    document.getElementById('storeOvName').value = storeName;
+    document.getElementById('storeOvGenre').value = profile.genre || '';
+    document.getElementById('storeOvDesc').value = profile.desc || '';
+
+    const scopeWrap = document.getElementById('storeOvScopeWrap');
+    const scopeSel = document.getElementById('storeOvScope');
+    const dateCol = document.getElementById('storeOvDateCol');
+    const dateInput = document.getElementById('storeOvDate');
+
+    if (dateStr) {
+      scopeWrap.classList.remove('hidden');
+      scopeSel.innerHTML = `
+        <option value="visit">この日の来店分のみ (${visitIds.length}件)</option>
+        <option value="all">「${escHtml(storeName)}」の全履歴まとめて (${allStoreItems.length}件)</option>
+      `;
+      scopeSel.value = 'visit';
+      dateCol.classList.remove('hidden');
+      dateInput.value = dateStr;
+    } else {
+      scopeWrap.classList.add('hidden');
+      scopeSel.innerHTML = `<option value="all">全履歴 (${allStoreItems.length}件)</option>`;
+      scopeSel.value = 'all';
+      dateCol.classList.add('hidden');
+      dateInput.value = '';
+    }
+
+    const targetList = dateStr
+      ? window.expenses.filter(e => window.storeOverviewTargetIds.includes(String(e.id)))
+      : allStoreItems;
+    const netSum = targetList.reduce((s, x) => s + getSignedAmount(x), 0);
+    const itemCnt = targetList.reduce((s, x) => s + getItemCount(x), 0);
+    document.getElementById('storeOvStats').textContent =
+      `${dateStr ? `${dateStr} の来店` : '全期間'} • 商品 ${itemCnt}点 • 実質合計 ${fmtYen(netSum)}`;
+
+    document.getElementById('storeOvBatchCat').innerHTML =
+      '<option value="">--- (変更しない)</option>' +
+      window.userCategories.map(c => `<option value="${escHtml(c)}">${escHtml(c)}</option>`).join('');
+
+    window.updatePointTypeSelect();
+    document.getElementById('storeOvPointType').value = '';
+    document.getElementById('storeOvPointAmount').value = '';
+
+    openAnimatedOverlay(document.getElementById('storeOverviewModal'));
+  };
+
+  window.closeStoreOverviewModal = function() {
+    closeAnimatedOverlay(document.getElementById('storeOverviewModal'));
+  };
+
+  window.saveStoreOverview = async function() {
+    const origName = document.getElementById('storeOvOrigName').value;
+    const origDate = document.getElementById('storeOvOrigDate').value;
+    const newName = document.getElementById('storeOvName').value.trim() || origName || '不明';
+    const genre = document.getElementById('storeOvGenre').value;
+    const desc = document.getElementById('storeOvDesc').value.trim();
+    const scope = document.getElementById('storeOvScope').value;
+    const newDate = document.getElementById('storeOvDate').value;
+    const batchCat = document.getElementById('storeOvBatchCat').value;
+
+    // 店舗プロフィール（ジャンル・概要メモ）を保存（全履歴リネーム時は旧キーも整理）
+    window.storeProfiles = window.storeProfiles || {};
+    if (scope === 'all' && origName && origName !== newName && window.storeProfiles[origName]) {
+      delete window.storeProfiles[origName];
+    }
+    if (genre || desc) {
+      window.storeProfiles[newName] = { genre, desc };
+    } else {
+      delete window.storeProfiles[newName];
+    }
+    window.saveStoreProfiles();
+
+    // 対象明細の店名・日付・カテゴリを更新（記録時刻 createdAt は維持して並び順が崩れないようにする）
+    const idSet = new Set(window.storeOverviewTargetIds.map(String));
+    const targets = scope === 'all'
+      ? window.expenses.filter(e => e.store === origName)
+      : window.expenses.filter(e => idSet.has(String(e.id)));
+
+    for (const orig of targets) {
+      const t = { ...orig };
+      let changed = false;
+      if (newName && t.store !== newName) { t.store = newName; changed = true; }
+      if (origDate && scope === 'visit' && newDate && t.date !== newDate) { t.date = newDate; changed = true; }
+      if (batchCat && !isDiscountOrPoint(t) && t.category !== '税') {
+        if (batchCat === '割引') {
+          const mag = Math.abs(Number(t.price) || Number(t.unit_price) || 0);
+          t.price = -mag; t.unit_price = -mag; t.qty = 1; t.tax = 0; t.isDiscount = true;
+        } else {
+          t.category = batchCat;
+        }
+        changed = true;
+      }
+      if (changed) await fsSaveExpense(t);
+    }
+
+    // ポイント利用の同時追加があれば計上
+    const ptType = document.getElementById('storeOvPointType').value;
+    const ptAmount = parseInt(document.getElementById('storeOvPointAmount').value, 10) || 0;
+    if (ptType && ptType !== 'NEW' && ptAmount > 0) {
+      const targetDate = (origDate && newDate) ? newDate : (origDate || targets[0]?.date || window.localDateStr());
+      const baseTs = targets.reduce((m, x) => Math.max(m, getRecordTimestamp(x)), 0) || Date.now();
+      await fsSaveExpense({
+        id: Date.now().toString() + Math.random().toString(36).substring(2, 9),
+        createdAt: baseTs,
+        appUserId: window.currentUser,
+        bookId: window.currentBookId,
+        date: targetDate,
+        store: newName,
+        name: `${ptType}利用`,
+        unit_price: -ptAmount,
+        qty: 1,
+        price: -ptAmount,
+        tax: 0,
+        category: '割引',
+        memo: 'あとからポイント追加',
+        isNecessary: null,
+        isPoint: true,
+        isDiscount: true,
+        pointType: ptType,
+        pointAmount: ptAmount
+      });
+    }
+
+    window.closeStoreOverviewModal();
+    window.updateHistoryTree();
+    notify("店舗の概要・変更を保存しました");
+  };
+
+  // あとからポイント利用を追加モーダル
+  window.openRetroPointModal = function(prefillDate = '', prefillStore = '') {
+    window.updatePointTypeSelect();
+
+    // 既知の店舗リスト & 最近のお会計一覧を構築
+    const storeSet = new Set();
+    const visitMap = new Map();
+    const sortedExps = [...window.expenses].sort((a, b) => b.date.localeCompare(a.date) || (getRecordTimestamp(b) - getRecordTimestamp(a)));
+    sortedExps.forEach(e => {
+      if (e.store) storeSet.add(e.store);
+      const key = `${e.date}|||${e.store}`;
+      if (!visitMap.has(key)) {
+        visitMap.set(key, { date: e.date, store: e.store, total: 0, maxTs: getRecordTimestamp(e) });
+      }
+      const v = visitMap.get(key);
+      v.total += getSignedAmount(e);
+      v.maxTs = Math.max(v.maxTs, getRecordTimestamp(e));
+    });
+
+    const dl = document.getElementById('knownStoresDatalist');
+    if (dl) dl.innerHTML = [...storeSet].map(s => `<option value="${escHtml(s)}">`).join('');
+
+    const visitSel = document.getElementById('retroPointVisitSelect');
+    const visits = [...visitMap.values()].slice(0, 40);
+    let visitOpts = '<option value="">手動で日付・店名を指定する</option>';
+    visits.forEach(v => {
+      const val = `${v.date}|||${v.store}`;
+      visitOpts += `<option value="${escHtml(val)}">${escHtml(v.date)} • ${escHtml(v.store)} (${fmtYen(v.total)})</option>`;
+    });
+    visitSel.innerHTML = visitOpts;
+
+    const targetDate = prefillDate || visits[0]?.date || window.localDateStr();
+    const targetStore = prefillStore || visits[0]?.store || '';
+    document.getElementById('retroPointDate').value = targetDate;
+    document.getElementById('retroPointStore').value = targetStore;
+
+    const matchVal = `${targetDate}|||${targetStore}`;
+    if ([...visitSel.options].some(o => o.value === matchVal)) {
+      visitSel.value = matchVal;
+    } else {
+      visitSel.value = '';
+    }
+
+    document.getElementById('retroPointAmount').value = '';
+    document.getElementById('retroPointMemo').value = '';
+    openAnimatedOverlay(document.getElementById('retroPointModal'));
+  };
+
+  window.openRetroPointFromEditModal = function() {
+    const d = document.getElementById('editDate').value || window.localDateStr();
+    const s = document.getElementById('editStore').value.trim();
+    window.closeEditModal();
+    setTimeout(() => window.openRetroPointModal(d, s), 90);
+  };
+
+  window.onRetroVisitSelected = function(val) {
+    if (!val || !val.includes('|||')) return;
+    const [d, s] = val.split('|||');
+    if (d) document.getElementById('retroPointDate').value = d;
+    if (s !== undefined) document.getElementById('retroPointStore').value = s;
+  };
+
+  window.closeRetroPointModal = function() {
+    closeAnimatedOverlay(document.getElementById('retroPointModal'));
+  };
+
+  window.saveRetroPointUsage = async function() {
+    const date = document.getElementById('retroPointDate').value || window.localDateStr();
+    const store = document.getElementById('retroPointStore').value.trim() || '不明';
+    const ptType = document.getElementById('retroPointType').value;
+    const ptAmount = parseInt(document.getElementById('retroPointAmount').value, 10) || 0;
+    const memo = document.getElementById('retroPointMemo').value.trim() || 'あとからポイント追加';
+
+    if (!ptType || ptType === 'NEW') {
+      pulseInvalidInput('retroPointType');
+      return notify("ポイント種類を選択してください");
+    }
+    if (ptAmount <= 0) {
+      pulseInvalidInput('retroPointAmount');
+      return notify("利用ポイント額を入力してください");
+    }
+
+    // 同じ日付・店舗のお会計が既にあればその記録時刻に揃えて同じ店舗枠に自然に並べる
+    const sameVisit = window.expenses.filter(e => e.date === date && e.store === store);
+    const baseTs = sameVisit.length
+      ? sameVisit.reduce((m, x) => Math.max(m, getRecordTimestamp(x)), 0)
+      : Date.now();
+
+    await fsSaveExpense({
+      id: Date.now().toString() + Math.random().toString(36).substring(2, 9),
+      createdAt: baseTs,
+      appUserId: window.currentUser,
+      bookId: window.currentBookId,
+      date,
+      store,
+      name: `${ptType}利用`,
+      unit_price: -ptAmount,
+      qty: 1,
+      price: -ptAmount,
+      tax: 0,
+      category: '割引',
+      memo,
+      isNecessary: null,
+      isPoint: true,
+      isDiscount: true,
+      pointType: ptType,
+      pointAmount: ptAmount
+    });
+
+    window.closeRetroPointModal();
+    window.updateHistoryTree();
+    notify(`${ptType}（-¥${ptAmount.toLocaleString()}）を追加しました`);
   };
 
   window.openBulkEditByIds = function(idsCsv, label, ev) {
@@ -4408,7 +5603,6 @@ Rules:
           t.tax = 0;
           t.isDiscount = true;
         } else {
-          // 割引から通常カテゴリへ戻す場合も正しく正の金額へ復元
           t.isDiscount = false;
           t.isPoint = false;
           t.pointType = '';
@@ -4422,19 +5616,21 @@ Rules:
     }
     window.closeBulkEditModal();
     window.selectedExpenseIds.clear();
+    window.isMultiSelectMode = false;
     window.updateHistoryTree();
     notify("一括更新しました");
   };
 
   window.deleteGroupByIds = async function(idsCsv, label, ev) {
     if (ev) { ev.stopPropagation(); ev.preventDefault(); }
-    const ids = idsCsv.split(',').filter(Boolean);
+    const ids = idsCsv.split(',').map(s => s.trim()).filter(Boolean);
     if (!ids.length) return;
     if (!(await confirmDialog(`${label}（${ids.length}件）を削除しますか？`))) return;
     for (const id of ids) {
       await fsDeleteExpense(id);
       window.selectedExpenseIds.delete(id);
     }
+    if (window.selectedExpenseIds.size === 0) window.isMultiSelectMode = false;
     window.updateHistoryTree();
     notify("削除しました");
   };
@@ -4444,22 +5640,33 @@ Rules:
     await window.deleteGroupByIds([...window.selectedExpenseIds].join(','), '選択した記録');
   };
 
+  function renderStoreProfileBadges(storeName) {
+    const prof = (window.storeProfiles && window.storeProfiles[storeName]) || null;
+    if (!prof) return { genreHtml: '', descHtml: '' };
+    const genreHtml = prof.genre ? `<span class="store-genre-pill">${escHtml(prof.genre)}</span>` : '';
+    const descHtml = prof.desc ? `<span class="store-overview-caption">${escHtml(prof.desc)}</span>` : '';
+    return { genreHtml, descHtml };
+  }
+
   function renderHistoryEntryHtml(e, showDate = false) {
     let evalIcon = '<span style="color:#ccc; font-size:12px; margin-right:4px;">ー</span>';
     if (e.isNecessary === true && e.name !== "外税(消費税)") evalIcon = '<span class="material-symbols-outlined" style="background:var(--pale-green); border:1px solid var(--pale-green-border); border-radius:9999px; padding:2px 4px; font-size:12px; color:var(--green-text); margin-right:4px;">thumb_up</span>';
     if (e.isNecessary === false) evalIcon = '<span class="material-symbols-outlined" style="background:var(--pale-red); border:1px solid var(--pale-red-border); border-radius:9999px; padding:2px 4px; font-size:12px; color:var(--red-text); margin-right:4px;">thumb_down</span>';
     if (isDiscountOrPoint(e)) evalIcon = '<span class="material-symbols-outlined" style="background:var(--pale-green); border:1px solid var(--pale-green-border); border-radius:9999px; padding:2px 4px; font-size:12px; color:var(--green-text); margin-right:4px;">sell</span>';
 
+    const sid = String(e.id);
     const amt = getSignedAmount(e);
     const isDisc = isDiscountOrPoint(e);
     const qtyText = (!isDisc && e.qty > 1) ? `<span style="font-size:11px; color:#888;">(@¥${e.unit_price}×${e.qty})</span>` : '';
     const memoText = e.memo ? `<div class="memo-badge">${escHtml(e.memo)}</div>` : '';
-    const checked = window.selectedExpenseIds.has(e.id) ? 'checked' : '';
+    const checked = window.selectedExpenseIds.has(sid) ? 'checked' : '';
 
     return `
-      <div class="history-item" onclick="openEditModal('${e.id}')">
-        <div style="display:flex; align-items:center; gap:10px; min-width:0;">
-          <input type="checkbox" ${checked} onclick="toggleExpenseSelect('${e.id}', event)" style="width:16px; height:16px; margin:0; cursor:pointer; flex-shrink:0;">
+      <div class="history-item" data-lp-type="expense" data-lp-id="${escHtml(sid)}" data-context-target="true" onclick="handleExpenseRowClick('${escJs(sid)}', event)">
+        <div style="display:flex; align-items:center; min-width:0;">
+          <span class="select-checkbox-wrap">
+            <input type="checkbox" ${checked} onclick="toggleExpenseSelect('${escJs(sid)}', event)" style="width:16px; height:16px; margin:0; cursor:pointer; flex-shrink:0;">
+          </span>
           <div style="min-width:0;">
             <div style="font-weight:bold; font-size:14px; color:var(--text-color);">${evalIcon} ${escHtml(e.name)} ${qtyText}</div>
             <div style="font-size:12px; color:#888; margin-top:2px;">${showDate ? `${escHtml(e.date)} • ` : ''}${escHtml(getEffectiveCategory(e))}${e.pointType ? ` (${escHtml(e.pointType)})` : ''}</div>
@@ -4477,12 +5684,17 @@ Rules:
 
     let targetExpenses = window.expenses;
     if (searchWord) {
-      targetExpenses = window.expenses.filter(e =>
-        (e.name || '').toLowerCase().includes(searchWord) ||
-        (e.store || '').toLowerCase().includes(searchWord) ||
-        getEffectiveCategory(e).toLowerCase().includes(searchWord) ||
-        (e.memo && e.memo.toLowerCase().includes(searchWord))
-      );
+      targetExpenses = window.expenses.filter(e => {
+        const prof = (window.storeProfiles && window.storeProfiles[e.store]) || {};
+        return (
+          (e.name || '').toLowerCase().includes(searchWord) ||
+          (e.store || '').toLowerCase().includes(searchWord) ||
+          getEffectiveCategory(e).toLowerCase().includes(searchWord) ||
+          (e.memo && e.memo.toLowerCase().includes(searchWord)) ||
+          (prof.genre && prof.genre.toLowerCase().includes(searchWord)) ||
+          (prof.desc && prof.desc.toLowerCase().includes(searchWord))
+        );
+      });
     }
 
     if (targetExpenses.length === 0) {
@@ -4492,36 +5704,39 @@ Rules:
 
     let html = '';
     if (window.historyGroupMode === 'store') {
-      // 店ごとにまとめて一括選択・編集・削除
+      // 店ごとにまとめる：記録時刻の降順（新しく記録した店が上）にソート
       const byStore = {};
       targetExpenses.forEach(e => { (byStore[e.store] ||= []).push(e); });
       const stores = Object.keys(byStore).sort((a, b) => {
-        const maxA = byStore[a].reduce((m, x) => x.date > m ? x.date : m, '');
-        const maxB = byStore[b].reduce((m, x) => x.date > m ? x.date : m, '');
-        return maxB.localeCompare(maxA);
+        const maxTsA = byStore[a].reduce((m, x) => Math.max(m, getRecordTimestamp(x)), 0);
+        const maxTsB = byStore[b].reduce((m, x) => Math.max(m, getRecordTimestamp(x)), 0);
+        if (maxTsB !== maxTsA) return maxTsB - maxTsA;
+        const maxDateA = byStore[a].reduce((m, x) => (x.date > m ? x.date : m), '');
+        const maxDateB = byStore[b].reduce((m, x) => (x.date > m ? x.date : m), '');
+        return maxDateB.localeCompare(maxDateA);
       });
 
       for (const store of stores) {
-        const list = byStore[store].sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
+        const list = byStore[store].sort((a, b) => (getRecordTimestamp(b) - getRecordTimestamp(a)) || b.date.localeCompare(a.date));
         const storeTotal = list.reduce((s, e) => s + getSignedAmount(e), 0);
         const storeCount = list.reduce((s, e) => s + getItemCount(e), 0);
-        const idsCsv = list.map(e => e.id).join(',');
-        const safeStore = escJs(store);
+        const idsCsv = list.map(e => String(e.id)).join(',');
+        const { genreHtml, descHtml } = renderStoreProfileBadges(store);
         html += `
           <details open>
-            <summary>
-              <span>${escHtml(store)} <span style="color:#888; font-size:12px; font-weight:normal;">(${storeCount}点)</span> ${fmtYen(storeTotal)}</span>
-              <div style="display:flex; gap:4px;">
-                <button class="outline" style="padding:4px 8px; font-size:11px;" onclick="toggleGroupSelect('${idsCsv}', event)">全選択</button>
-                <button class="outline" style="padding:4px 8px; font-size:11px;" onclick="openBulkEditByIds('${idsCsv}', '${safeStore}', event)">まとめて編集</button>
-                <button class="outline" style="padding:4px 8px; font-size:11px; border-color:var(--pale-red-border); color:var(--red-text);" onclick="deleteGroupByIds('${idsCsv}', '${safeStore}', event)">削除</button>
-              </div>
+            <summary data-lp-type="store" data-lp-store="${escHtml(store)}" data-lp-date="" data-lp-ids="${escHtml(idsCsv)}" data-context-target="true">
+              <span>
+                <span>${escHtml(store)}</span>${genreHtml}
+                <span style="color:#888; font-size:12px; font-weight:normal;">(${storeCount}点)</span>
+                ${descHtml}
+              </span>
+              <span style="font-weight:700; color:var(--primary-hover); flex-shrink:0;">${fmtYen(storeTotal)}</span>
             </summary>
             <div>${list.map(e => renderHistoryEntryHtml(e, true)).join('')}</div>
           </details>`;
       }
     } else {
-      // 日付 → 店ごとのツリー
+      // 日付 → 店ごとのツリー：各日付内の店舗を記録時刻の降順（新しい店が上）にソート
       const byDate = {};
       targetExpenses.forEach(e => {
         if (!byDate[e.date]) byDate[e.date] = {};
@@ -4534,28 +5749,36 @@ Rules:
           dateTotal += getSignedAmount(e);
           dateItemCount += getItemCount(e);
         }));
-        html += `<details open><summary><span>${escHtml(date)} <span style="color:#888; font-size:13px; font-weight:normal;">(${dateItemCount}点)</span> ${fmtYen(dateTotal)}</span></summary><div>`;
+        html += `<details open><summary><span>${escHtml(date)} <span style="color:#888; font-size:13px; font-weight:normal;">(${dateItemCount}点)</span></span><span style="font-weight:700;">${fmtYen(dateTotal)}</span></summary><div>`;
 
-        for (const store in byDate[date]) {
-          const list = byDate[date][store].sort((a, b) => b.id.localeCompare(a.id));
+        const storesInDate = Object.keys(byDate[date]).sort((sA, sB) => {
+          const maxTsA = byDate[date][sA].reduce((m, x) => Math.max(m, getRecordTimestamp(x)), 0);
+          const maxTsB = byDate[date][sB].reduce((m, x) => Math.max(m, getRecordTimestamp(x)), 0);
+          return maxTsB - maxTsA;
+        });
+
+        for (const store of storesInDate) {
+          const list = byDate[date][store].sort((a, b) => getRecordTimestamp(b) - getRecordTimestamp(a));
           const storeTotal = list.reduce((s, e) => s + getSignedAmount(e), 0);
           const storeItemCount = list.reduce((s, e) => s + getItemCount(e), 0);
-          const idsCsv = list.map(e => e.id).join(',');
-          const safeLabel = escJs(`${date} / ${store}`);
+          const idsCsv = list.map(e => String(e.id)).join(',');
+          const { genreHtml, descHtml } = renderStoreProfileBadges(store);
 
-          html += `<details open><summary class="tree-store-summary">
-            <span><span style="color:#e0e0e0;">▪</span> ${escHtml(store)} <span style="color:#888; margin-left:4px; font-weight:normal; font-size:12px;">(${storeItemCount}点)</span> <span style="color:#888; margin-left:4px;">${fmtYen(storeTotal)}</span></span>
-            <div style="display:flex; gap:4px;">
-              <button class="outline" style="padding:3px 7px; font-size:10px;" onclick="toggleGroupSelect('${idsCsv}', event)">選択</button>
-              <button class="outline" style="padding:3px 7px; font-size:10px;" onclick="openBulkEditByIds('${idsCsv}', '${safeLabel}', event)">編集</button>
-              <button class="outline" style="padding:3px 7px; font-size:10px; border-color:var(--pale-red-border); color:var(--red-text);" onclick="deleteGroupByIds('${idsCsv}', '${safeLabel}', event)">削除</button>
-            </div>
+          html += `<details open><summary class="tree-store-summary" data-lp-type="store" data-lp-store="${escHtml(store)}" data-lp-date="${escHtml(date)}" data-lp-ids="${escHtml(idsCsv)}" data-context-target="true">
+            <span>
+              <span style="color:#c8cdd6;">▪</span>
+              <span>${escHtml(store)}</span>${genreHtml}
+              <span style="color:#888; font-weight:normal; font-size:12px;">(${storeItemCount}点)</span>
+              ${descHtml}
+            </span>
+            <span style="color:var(--primary); font-weight:700; flex-shrink:0;">${fmtYen(storeTotal)}</span>
           </summary><div>${list.map(e => renderHistoryEntryHtml(e, false)).join('')}</div></details>`;
         }
         html += `</div></details>`;
       }
     }
     historyList.innerHTML = html;
+    updateBulkBarUI();
   };
 
   window.openEditModal = function(id) {
