@@ -329,7 +329,7 @@
       color: var(--primary-hover);
       font-weight: 700;
     }
-    .tabs:not(.has-glider) .tab.active {
+    .tabs:not(.has-glider):not(#mainTabsBar) .tab.active {
       background: var(--card-bg);
       box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
     }
@@ -340,7 +340,7 @@
     }
     .tab-content.active {
       display: block;
-      animation: tabPanelEnter var(--dur-open) var(--ease-out) both;
+      animation: tabPanelEnter var(--dur-open) var(--ease-out) backwards;
     }
     @keyframes tabPanelEnter {
       from {
@@ -506,6 +506,27 @@
     }
     .price-text { font-size: 30px; font-weight: 800; margin: 12px 0; color: var(--primary-hover); letter-spacing: -0.02em; }
 
+    /* スワイプ記録の指マーク丸アイコン（長文でも絶対に潰れない正円固定） */
+    .swipe-record-thumb-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      min-width: 28px;
+      min-height: 28px;
+      max-width: 28px;
+      max-height: 28px;
+      aspect-ratio: 1 / 1;
+      flex: 0 0 28px;
+      flex-shrink: 0;
+      box-sizing: border-box;
+      border-radius: 50%;
+      padding: 0;
+      font-size: 15px;
+      line-height: 1;
+    }
+
     /* アコーディオン（履歴ツリー・スワイプ履歴） */
     details {
       margin-bottom: 12px;
@@ -619,6 +640,121 @@
       border-radius: var(--radius-sm);
     }
     .chart-legend li:last-child { border-bottom: none; }
+
+    /* 出費分析内のミニマルな酒類集計バー */
+    .alcohol-summary-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 12px;
+      padding: 9px 13px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      user-select: none;
+      transition: background 150ms var(--ease-out), border-color 150ms var(--ease-out), transform 120ms var(--ease-out);
+    }
+    .alcohol-summary-bar:hover {
+      background: #f1eff6;
+      border-color: #dcd5e8;
+    }
+    .alcohol-summary-bar:active {
+      transform: scale(0.99);
+    }
+    .alcohol-summary-bar.is-zero {
+      cursor: default;
+      opacity: 0.78;
+    }
+    .alcohol-summary-bar.is-zero:hover {
+      background: var(--surface-subtle);
+      border-color: var(--border-color);
+    }
+    .alcohol-summary-bar.is-zero:active {
+      transform: none;
+    }
+    .alcohol-summary-left {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+    }
+    .alcohol-icon-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 26px;
+      height: 26px;
+      min-width: 26px;
+      min-height: 26px;
+      aspect-ratio: 1 / 1;
+      flex: 0 0 26px;
+      flex-shrink: 0;
+      border-radius: 50%;
+      background: #f2eef8;
+      border: 1px solid #dfd7ec;
+      color: #6b5588;
+      box-sizing: border-box;
+    }
+    .alcohol-summary-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-color);
+      white-space: nowrap;
+    }
+    .alcohol-summary-meta {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .alcohol-summary-right {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+    .alcohol-summary-amount {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--primary-hover);
+      font-variant-numeric: tabular-nums;
+    }
+    .alcohol-summary-bar.is-zero .alcohol-summary-amount {
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+    .alcohol-flag-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      margin: -4px 0 14px 0;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--border-color);
+      background: var(--surface-subtle);
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      user-select: none;
+      transition: background 150ms var(--ease-out), border-color 150ms var(--ease-out), color 150ms var(--ease-out);
+    }
+    .alcohol-flag-chip input[type="checkbox"] {
+      width: 14px;
+      height: 14px;
+      margin: 0;
+      accent-color: #6b5588;
+      cursor: pointer;
+    }
+    .alcohol-flag-chip:has(input:checked) {
+      background: #f2eef8;
+      border-color: #d6cae9;
+      color: #5b4578;
+    }
     .chart-legend li:hover { background: var(--surface-subtle); }
     .chart-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; gap: 8px; }
 
@@ -734,9 +870,11 @@
     .ai-gauge-head {
       display: flex;
       justify-content: space-between;
+      align-items: center;
       font-size: 12px;
       font-weight: 600;
       margin-bottom: 8px;
+      font-variant-numeric: tabular-nums;
     }
     .ai-gauge-track {
       width: 100%;
@@ -746,11 +884,25 @@
       overflow: hidden;
     }
     .ai-gauge-fill {
+      position: relative;
+      overflow: hidden;
       height: 100%;
       width: 0%;
       background: var(--primary);
       border-radius: var(--radius-pill);
-      transition: width 240ms var(--ease-out);
+      will-change: width;
+    }
+    .ai-gauge-fill.is-running::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.34) 50%, rgba(255,255,255,0) 100%);
+      transform: translateX(-100%);
+      animation: aiGaugeShimmer 1.35s linear infinite;
+    }
+    @keyframes aiGaugeShimmer {
+      0% { transform: translateX(-100%); }
+      100% { transform: translateX(100%); }
     }
 
     /* 通知ツールチップ・コンテキストメニュー・一括操作バー・トーストの開閉トランジション */
@@ -1090,10 +1242,21 @@
       to { opacity: 1; transform: translate3d(0, 0, 0); }
     }
     .tab-content.active.carousel-slide-next {
-      animation: tabCarouselFromRight 230ms var(--ease-out) both;
+      animation: tabCarouselFromRight 230ms var(--ease-out) backwards;
     }
     .tab-content.active.carousel-slide-prev {
-      animation: tabCarouselFromLeft 230ms var(--ease-out) both;
+      animation: tabCarouselFromLeft 230ms var(--ease-out) backwards;
+    }
+    /* カード内・グラフCanvas上でも縦スクロールを維持したまま横スワイプ移動を可能にする */
+    #appView, #appView .card, #appView canvas {
+      touch-action: pan-y;
+    }
+    #appView [style*="overflow-x: auto"], #appView [style*="overflow-x:auto"] {
+      touch-action: pan-x pan-y;
+    }
+    body.is-swiping-nav, body.is-swiping-nav * {
+      user-select: none !important;
+      -webkit-user-select: none !important;
     }
     .drawer-book-chip {
       font-size: 12px;
@@ -1203,13 +1366,22 @@
       background: var(--surface-subtle);
       color: var(--text-color);
     }
+    .nav-drawer-panel .tabs .tab.active,
     .nav-drawer-panel .tab.active {
-      background: var(--primary);
+      background: var(--primary) !important;
       color: #ffffff !important;
-      box-shadow: 0 4px 14px rgba(63, 66, 74, 0.20);
+      box-shadow: 0 4px 14px rgba(63, 66, 74, 0.22);
     }
+    .nav-drawer-panel .tabs .tab.active span,
+    .nav-drawer-panel .tab.active span,
+    .nav-drawer-panel .tabs .tab.active .nav-item-icon,
+    .nav-drawer-panel .tab.active .nav-item-icon {
+      color: #ffffff !important;
+      opacity: 1;
+    }
+    .nav-drawer-panel .tabs .tab.active #badgeUnreviewed,
     .nav-drawer-panel .tab.active #badgeUnreviewed {
-      background: rgba(255, 255, 255, 0.2);
+      background: rgba(255, 255, 255, 0.22) !important;
       color: #ffffff !important;
     }
     .nav-drawer-panel .tab .nav-item-icon {
@@ -1476,7 +1648,7 @@
           <button onclick="document.getElementById('inputDate').value = window.localDateStr()" class="outline" style="padding: 0 12px; font-size: 12px; white-space: nowrap;">TODAY</button>
         </div>
         <label>店名</label><input type="text" id="inputStore" placeholder="例: セブンイレブン">
-        <label>商品名</label><input type="text" id="inputName" placeholder="例: コーヒー">
+        <label>商品名</label><input type="text" id="inputName" placeholder="例: コーヒー" oninput="syncManualAlcoholHint()">
         
         <div style="display: flex; gap: 10px;">
           <div style="flex: 2;"><label>単価 (税込 / 割引は負数)</label><input type="number" id="inputUnitPrice" placeholder="0"></div>
@@ -1486,9 +1658,16 @@
         <label>外税</label><input type="number" id="inputTax" placeholder="0">
         
         <label>カテゴリ</label>
-        <select id="inputCategory"></select>
+        <select id="inputCategory" onchange="syncManualAlcoholHint()"></select>
         
-        <label>備考 (メモ)</label><input type="text" id="inputMemo" placeholder="任意">
+        <label>備考 (メモ)</label><input type="text" id="inputMemo" placeholder="任意" oninput="syncManualAlcoholHint()">
+        <div>
+          <label class="alcohol-flag-chip">
+            <input type="checkbox" id="inputIsAlcohol" onchange="window._manualAlcoholTouched = true">
+            <span class="material-symbols-outlined" style="font-size:15px;">liquor</span>
+            <span>酒類として集計</span>
+          </label>
+        </div>
         <button onclick="saveExpense()" style="width: 100%;">記録する</button>
       </div>
     </div>
@@ -1650,7 +1829,18 @@
           <div id="customPeriodSavingsNote" style="font-size: 12px; background: var(--pale-green); color: var(--green-text); padding: 8px 10px; border-radius: 14px; margin-bottom: 12px; font-weight: bold;"></div>
           
           <h3 style="font-size: 13px; margin-bottom: 4px; color: #555;">出費（カテゴリ別）</h3>
-          <ul id="customPeriodExpenseList" class="chart-legend" style="margin-top: 0; margin-bottom: 16px;"></ul>
+          <ul id="customPeriodExpenseList" class="chart-legend" style="margin-top: 0; margin-bottom: 8px;"></ul>
+          <div id="customPeriodAlcoholBar" class="alcohol-summary-bar is-zero" style="margin-top: 0; margin-bottom: 16px;" onclick="showCustomPeriodAlcoholDetails()">
+            <div class="alcohol-summary-left">
+              <span class="alcohol-icon-badge"><span class="material-symbols-outlined" style="font-size:15px;">liquor</span></span>
+              <span class="alcohol-summary-title">酒類</span>
+              <span id="customPeriodAlcoholMeta" class="alcohol-summary-meta"></span>
+            </div>
+            <div class="alcohol-summary-right">
+              <span id="customPeriodAlcoholAmount" class="alcohol-summary-amount">¥0</span>
+              <span id="customPeriodAlcoholChevron" class="material-symbols-outlined hidden" style="font-size:15px; color:var(--text-muted);">chevron_right</span>
+            </div>
+          </div>
           
           <h3 style="font-size: 13px; margin-bottom: 4px; color: #555;">収入（収入源別）</h3>
           <ul id="customPeriodIncomeList" class="chart-legend" style="margin-top: 0;"></ul>
@@ -1672,6 +1862,17 @@
         </div>
         <canvas id="expenseChart" width="400" height="400"></canvas>
         <ul id="chartLegend" class="chart-legend"></ul>
+        <div id="alcoholSummaryBar" class="alcohol-summary-bar is-zero" onclick="showAlcoholDetails()" role="button" tabindex="0" aria-label="酒類の出費明細を見る">
+          <div class="alcohol-summary-left">
+            <span class="alcohol-icon-badge"><span class="material-symbols-outlined" style="font-size:15px;">liquor</span></span>
+            <span class="alcohol-summary-title">酒類</span>
+            <span id="alcoholSummaryMeta" class="alcohol-summary-meta"></span>
+          </div>
+          <div class="alcohol-summary-right">
+            <span id="alcoholSummaryAmount" class="alcohol-summary-amount">¥0</span>
+            <span id="alcoholSummaryChevron" class="material-symbols-outlined hidden" style="font-size:15px; color:var(--text-muted);">chevron_right</span>
+          </div>
+        </div>
       </div>
       
       <!-- 評価の割合表示 -->
@@ -1866,6 +2067,13 @@
       <label>カテゴリ</label>
       <select id="editCategory"></select>
       <label>備考 (メモ)</label><input type="text" id="editMemo" placeholder="任意">
+      <div>
+        <label class="alcohol-flag-chip" style="margin-bottom: 10px;">
+          <input type="checkbox" id="editIsAlcohol">
+          <span class="material-symbols-outlined" style="font-size:15px;">liquor</span>
+          <span>酒類として集計</span>
+        </label>
+      </div>
 
       <button type="button" class="outline" onclick="openRetroPointFromEditModal()" style="width: 100%; padding: 9px 14px; font-size: 12px; color: var(--green-text); border-color: var(--pale-green-border); background: var(--pale-green); margin-top: 2px;">
         <span class="material-symbols-outlined" style="font-size:16px;">toll</span> この買い物にあとからポイント利用を追加
@@ -2584,8 +2792,14 @@
     return rawTotal;
   }
 
+  function normalizeCategoryName(cat) {
+    const c = String(cat || '').trim();
+    if (c === '食費(純)' || c === '食費（純）') return '食費(食材)';
+    return c;
+  }
+
   function getEffectiveCategory(e) {
-    return isDiscountOrPoint(e) ? '割引' : (e.category || '雑費');
+    return isDiscountOrPoint(e) ? '割引' : (normalizeCategoryName(e.category) || '雑費');
   }
 
   // 割引・ポイント・税金は商品数に含めない
@@ -2594,6 +2808,43 @@
     if (e.name === '外税(消費税)' || e.category === '税') return 0;
     return Math.max(1, parseInt(e.qty) || 1);
   }
+
+  // 酒類判定（調味料の料理酒・みりん・甘酒・ノンアルコール飲料・除菌アルコール等を確実に除外）
+  const NON_ALCOHOL_EXCLUDE_RE = /(ノンアルコール[^\s]*|ノンアル[^\s]*|料理酒|料理用清酒|みりん|本みりん|甘酒|酒粕|酒かす|アルコール除菌|消毒用?アルコール|除菌アルコール|アルコール(?:ウェット|シート|スプレー|ジェル|タオル|綿)|燃料用アルコール|ワインビネガー|ラムレーズン|ウイスキーボンボン)/gi;
+  const ALCOHOL_CATEGORY_RE = /^(酒|酒類|お酒|アルコール|晩酌|飲酒)$/;
+  const ALCOHOL_KEYWORD_RE = /(ビール|生ビール|発泡酒|第三のビール|第3のビール|新ジャンル|クラフトビール|金麦|本麒麟|クリアアサヒ|スーパードライ|一番搾り|黒ラベル|ヱビス|エビス|プレモル|プレミアムモルツ|モルツ|ラガー|ペールエール|ハイネケン|ギネス|バドワイザー|コロナビール|オリオンビール|淡麗|のどごし|スタイルフリー|チューハイ|酎ハイ|サワー|ハイボール|角ハイ|トリスハイ|ジムビーム|氷結|ストロングゼロ|ほろよい|本搾り|こだわり酒場|男梅|翠ジン|ジントニック|モヒート|カシスオレンジ|ファジーネーブル|カクテル|スミノフ|ジーマ|-196|－196|日本酒|清酒|純米|吟醸|大吟醸|本醸造|にごり酒|濁り酒|鬼ころし|ワンカップ|獺祭|久保田|八海山|焼酎|芋焼酎|麦焼酎|米焼酎|麦茶割|ウーロンハイ|緑茶ハイ|黒霧島|赤霧島|いいちこ|二階堂|鏡月|眞露|ジンロ|チャミスル|マッコリ|泡盛|梅酒|果実酒|ゆず酒|杏露酒|紹興酒|ワイン|シャンパン|スパークリング|サングリア|ボジョレー|ウイスキー|ウィスキー|スコッチ|バーボン|ブランデー|コニャック|ウォッカ|テキーラ|ラム酒|リキュール|お酒|酒類|晩酌|飲み放題|飲み代|地酒|冷酒|熱燗|燗酒|原酒|生酒|樽酒)/i;
+
+  function detectAlcoholByFields(fields) {
+    const name = String(fields?.name || '').trim();
+    const memo = String(fields?.memo || '').trim();
+    const cat = normalizeCategoryName(fields?.category || '');
+    if (ALCOHOL_CATEGORY_RE.test(cat)) return true;
+    const combined = `${name} ${memo}`.trim();
+    if (!combined) return false;
+    const cleaned = combined.replace(NON_ALCOHOL_EXCLUDE_RE, ' ').trim();
+    if (!cleaned) return false;
+    if (cleaned === '酒' || cleaned === '澪') return true;
+    return ALCOHOL_KEYWORD_RE.test(cleaned);
+  }
+
+  function isAlcoholExpense(e) {
+    if (!e || isInternalTaxLine(e) || isDiscountOrPoint(e)) return false;
+    if (e.name === '外税(消費税)' || e.category === '税') return false;
+    if (getSignedAmount(e) <= 0) return false;
+    if (typeof e.isAlcohol === 'boolean') return e.isAlcohol;
+    return detectAlcoholByFields(e);
+  }
+
+  window._manualAlcoholTouched = false;
+  window.syncManualAlcoholHint = function() {
+    if (window._manualAlcoholTouched) return;
+    const cb = document.getElementById('inputIsAlcohol');
+    if (!cb) return;
+    const name = document.getElementById('inputName')?.value || '';
+    const memo = document.getElementById('inputMemo')?.value || '';
+    const cat = document.getElementById('inputCategory')?.value || '';
+    cb.checked = detectAlcoholByFields({ name, memo, category: cat });
+  };
 
   // FirestoreのsetDocで失敗原因となるundefined値やNaNを完全に除去・正規化
   function cleanFirestorePayload(rawObj) {
@@ -2638,13 +2889,18 @@
     e.unit_price = Number.isFinite(Number(e.unit_price)) ? Math.round(Number(e.unit_price)) : 0;
     e.price = Number.isFinite(Number(e.price)) ? Math.round(Number(e.price)) : (e.unit_price * e.qty);
     e.tax = Number.isFinite(Number(e.tax)) ? Math.round(Number(e.tax)) : 0;
-    e.category = String(e.category || '雑費');
+    e.category = normalizeCategoryName(e.category) || '雑費';
     e.memo = String(e.memo ?? '');
     e.isPoint = Boolean(e.isPoint);
     e.isDiscount = Boolean(e.isDiscount);
     e.pointType = String(e.pointType ?? '');
     e.pointAmount = Number.isFinite(Number(e.pointAmount)) ? Math.max(0, Math.round(Number(e.pointAmount))) : 0;
     e.isNecessary = e.isNecessary === true ? true : (e.isNecessary === false ? false : null);
+    if (typeof raw.isAlcohol === 'boolean') {
+      e.isAlcohol = (isDiscountOrPoint(e) || e.category === '税' || isInternalTaxLine(e)) ? false : raw.isAlcohol;
+    } else {
+      delete e.isAlcohol;
+    }
 
     if (isInternalTaxLine(e)) {
       e.tax = 0;
@@ -2696,69 +2952,146 @@
   // ==========================================
   // AI％ゲージ制御
   // ==========================================
-  let ocrGaugeInterval = null;
-  function startOcrGauge() {
-    const box = document.getElementById('ocrGaugeBox');
-    const fill = document.getElementById('ocrGaugeFill');
-    const pctEl = document.getElementById('ocrGaugePct');
-    const txtEl = document.getElementById('ocrGaugeText');
-    box.classList.remove('hidden');
-    let p = 5;
-    const setG = (val, label) => {
-      p = val;
-      fill.style.width = `${val}%`;
-      pctEl.textContent = `${val}%`;
-      if (label) txtEl.textContent = label;
+  // 95%で停止して固まったように見える現象と 95%→100% の不自然な飛躍を防ぐ連続イージング進捗エンジン
+  function createSmoothGaugeController(cfg) {
+    let rafId = null;
+    let hideTimer = null;
+    let currentPct = 0;
+    let startTs = 0;
+    let finishing = false;
+
+    const getEls = () => ({
+      box: document.getElementById(cfg.boxId),
+      fill: document.getElementById(cfg.fillId),
+      pctEl: document.getElementById(cfg.pctId),
+      txtEl: document.getElementById(cfg.txtId)
+    });
+
+    const render = (val, label) => {
+      const { fill, pctEl, txtEl } = getEls();
+      const clamped = Math.max(0, Math.min(100, val));
+      currentPct = clamped;
+      if (fill) fill.style.width = `${clamped.toFixed(2)}%`;
+      if (pctEl) pctEl.textContent = `${Math.round(clamped)}%`;
+      if (label && txtEl) txtEl.textContent = label;
     };
-    setG(8, '画像を準備中...');
-    if (ocrGaugeInterval) clearInterval(ocrGaugeInterval);
-    ocrGaugeInterval = setInterval(() => {
-      if (p < 40) setG(p + 6, 'AIへ送信中...');
-      else if (p < 82) setG(p + 3, 'AIがレシートを解析中...');
-      else if (p < 95) setG(p + 1, '明細データを整形中...');
-    }, 220);
-  }
-  function finishOcrGauge(ok = true) {
-    if (ocrGaugeInterval) { clearInterval(ocrGaugeInterval); ocrGaugeInterval = null; }
-    const box = document.getElementById('ocrGaugeBox');
-    const fill = document.getElementById('ocrGaugeFill');
-    const pctEl = document.getElementById('ocrGaugePct');
-    const txtEl = document.getElementById('ocrGaugeText');
-    fill.style.width = ok ? '100%' : '0%';
-    pctEl.textContent = ok ? '100%' : '0%';
-    txtEl.textContent = ok ? '解析完了' : 'エラー';
-    setTimeout(() => box.classList.add('hidden'), 600);
+
+    const computeAsymptoticPct = (elapsedSec) => {
+      // 序盤〜中盤〜終盤まで一切止まらず滑らかに減速しながら99%へ漸近する連続曲線
+      const fast = 36 * (1 - Math.exp(-elapsedSec / 1.8));
+      const mid = 46 * (1 - Math.exp(-Math.max(0, elapsedSec - 0.6) / 6.2));
+      const tail = 17.2 * (1 - Math.exp(-Math.max(0, elapsedSec - 3.5) / 18.0));
+      return Math.min(99.2, 2 + fast + mid + tail);
+    };
+
+    const pickPhaseLabel = (pct, elapsedSec) => {
+      const dots = '.'.repeat((Math.floor(elapsedSec * 2.2) % 3) + 1);
+      for (const st of cfg.stages) {
+        if (pct < st.until) return st.text + dots;
+      }
+      return cfg.stages[cfg.stages.length - 1].text + dots;
+    };
+
+    return {
+      start() {
+        if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+        if (hideTimer) { clearTimeout(hideTimer); hideTimer = null; }
+        finishing = false;
+        const { box, fill } = getEls();
+        if (box) box.classList.remove('hidden');
+        if (fill && !prefersReducedMotion()) fill.classList.add('is-running');
+        startTs = performance.now();
+        render(2, cfg.stages[0].text + '.');
+
+        const tick = (now) => {
+          if (finishing) return;
+          const elapsedSec = Math.max(0, (now - startTs) / 1000);
+          const nextPct = Math.max(currentPct, computeAsymptoticPct(elapsedSec));
+          render(nextPct, pickPhaseLabel(nextPct, elapsedSec));
+          rafId = requestAnimationFrame(tick);
+        };
+        rafId = requestAnimationFrame(tick);
+      },
+      finish(ok = true) {
+        if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+        if (hideTimer) { clearTimeout(hideTimer); hideTimer = null; }
+        finishing = true;
+        const { box, fill } = getEls();
+
+        if (!ok) {
+          if (fill) fill.classList.remove('is-running');
+          render(0, cfg.errorText || 'エラー');
+          hideTimer = setTimeout(() => { if (box) box.classList.add('hidden'); }, 650);
+          return Promise.resolve();
+        }
+
+        // 現在値から100%まで飛ばさず1%刻みで滑らかにカウントアップして完了表示へ移行
+        const fromPct = Math.max(currentPct, 12);
+        const remaining = Math.max(0, 100 - fromPct);
+        const duration = prefersReducedMotion() ? 40 : Math.max(240, Math.min(520, 180 + remaining * 7));
+        const rampStart = performance.now();
+
+        return new Promise((resolve) => {
+          const stepTo100 = (now) => {
+            const t = Math.min(1, (now - rampStart) / duration);
+            const eased = 1 - Math.pow(1 - t, 3);
+            const val = fromPct + (100 - fromPct) * eased;
+            render(val, t < 0.96 ? (cfg.finishingText || '仕上げ中...') : cfg.doneText);
+            if (t < 1) {
+              rafId = requestAnimationFrame(stepTo100);
+            } else {
+              rafId = null;
+              if (fill) fill.classList.remove('is-running');
+              render(100, cfg.doneText);
+              hideTimer = setTimeout(() => {
+                if (box) box.classList.add('hidden');
+              }, 520);
+              resolve();
+            }
+          };
+          rafId = requestAnimationFrame(stepTo100);
+        });
+      }
+    };
   }
 
-  let adviceGaugeInterval = null;
-  function startAdviceGauge() {
-    const box = document.getElementById('adviceGaugeBox');
-    const fill = document.getElementById('adviceGaugeFill');
-    const pctEl = document.getElementById('adviceGaugePct');
-    const txtEl = document.getElementById('adviceGaugeText');
-    box.classList.remove('hidden');
-    let p = 10;
-    fill.style.width = '10%';
-    pctEl.textContent = '10%';
-    txtEl.textContent = '収支データを集計中...';
-    if (adviceGaugeInterval) clearInterval(adviceGaugeInterval);
-    adviceGaugeInterval = setInterval(() => {
-      if (p < 92) {
-        p += 5;
-        fill.style.width = `${p}%`;
-        pctEl.textContent = `${p}%`;
-        txtEl.textContent = 'AIが分析中...';
-      }
-    }, 200);
-  }
-  function finishAdviceGauge() {
-    if (adviceGaugeInterval) { clearInterval(adviceGaugeInterval); adviceGaugeInterval = null; }
-    const box = document.getElementById('adviceGaugeBox');
-    document.getElementById('adviceGaugeFill').style.width = '100%';
-    document.getElementById('adviceGaugePct').textContent = '100%';
-    document.getElementById('adviceGaugeText').textContent = '完了';
-    setTimeout(() => box.classList.add('hidden'), 600);
-  }
+  const ocrGaugeCtrl = createSmoothGaugeController({
+    boxId: 'ocrGaugeBox',
+    fillId: 'ocrGaugeFill',
+    pctId: 'ocrGaugePct',
+    txtId: 'ocrGaugeText',
+    stages: [
+      { until: 26, text: '画像を最適化して送信中' },
+      { until: 62, text: 'AIがレシート文字を読み取り中' },
+      { until: 84, text: '明細と金額・税区分を照合中' },
+      { until: 94, text: 'カテゴリを自動分類中' },
+      { until: 101, text: '明細データを最終確認中' }
+    ],
+    finishingText: '明細データを反映中...',
+    doneText: '解析完了',
+    errorText: 'エラー'
+  });
+  function startOcrGauge() { ocrGaugeCtrl.start(); }
+  function finishOcrGauge(ok = true) { return ocrGaugeCtrl.finish(ok); }
+
+  const adviceGaugeCtrl = createSmoothGaugeController({
+    boxId: 'adviceGaugeBox',
+    fillId: 'adviceGaugeFill',
+    pctId: 'adviceGaugePct',
+    txtId: 'adviceGaugeText',
+    stages: [
+      { until: 28, text: '収支データを集計中' },
+      { until: 62, text: '10日ごとの支出ペースを分析中' },
+      { until: 85, text: '割引効果と支出バランスを評価中' },
+      { until: 95, text: '改善アドバイスを組み立て中' },
+      { until: 101, text: '診断レポートを仕上げ中' }
+    ],
+    finishingText: '診断結果を反映中...',
+    doneText: '完了',
+    errorText: 'エラー'
+  });
+  function startAdviceGauge() { adviceGaugeCtrl.start(); }
+  function finishAdviceGauge(ok = true) { return adviceGaugeCtrl.finish(ok); }
 
   // ==========================================
   // Firebase・グローバル状態 (index6準拠)
@@ -2782,7 +3115,7 @@
   window.books = [{id: 'default', name: 'メイン'}];
   window.currentBookId = 'default';
 
-  const defaultCategories = ["食費(純)", "食費(外食)", "食費(弁当)", "食費(嗜好品)", "経費(日用品)", "経費(交通費)", "経費(公共料金)", "経費(その他)", "雑費", "税", "割引"];
+  const defaultCategories = ["食費(食材)", "食費(外食)", "食費(弁当)", "食費(嗜好品)", "経費(日用品)", "経費(交通費)", "経費(公共料金)", "経費(その他)", "雑費", "税", "割引"];
   window.userCategories = [...defaultCategories];
   window.aiAutoCategory = true;
   window.pointTypes = [];
@@ -3301,7 +3634,7 @@ Data:${JSON.stringify(legacyExpenses.map(e => ({id: e.id, name: e.name, store: e
       qty: 1,
       price: item.amount,
       tax: 0,
-      category: item.category,
+      category: normalizeCategoryName(item.category) || item.category,
       memo: item.memo || "予定から反映",
       isNecessary: null
     });
@@ -3378,6 +3711,7 @@ Data:${JSON.stringify(legacyExpenses.map(e => ({id: e.id, name: e.name, store: e
     if (type === 'sub') {
       const sub = window.subscriptions.find(s => String(s.id) === sid);
       if (!sub) return;
+      sub.category = normalizeCategoryName(sub.category) || sub.category;
       document.getElementById('editSubModalTitle').textContent = '固定費の編集';
       document.getElementById('editSubDayWrap').classList.remove('hidden');
       document.getElementById('editSchedDateWrap').classList.add('hidden');
@@ -3392,6 +3726,7 @@ Data:${JSON.stringify(legacyExpenses.map(e => ({id: e.id, name: e.name, store: e
     } else {
       const item = window.scheduledPayments.find(s => String(s.id) === sid);
       if (!item) return;
+      item.category = normalizeCategoryName(item.category) || item.category;
       document.getElementById('editSubModalTitle').textContent = '支払予定の編集';
       document.getElementById('editSubDayWrap').classList.add('hidden');
       document.getElementById('editSchedDateWrap').classList.remove('hidden');
@@ -4186,12 +4521,23 @@ Data:${JSON.stringify(legacyExpenses.map(e => ({id: e.id, name: e.name, store: e
     const savedCats = storageGet(`custom_categories_${window.currentUser}_${window.currentBookId}`);
     if (savedCats) {
       try {
-        window.userCategories = JSON.parse(savedCats);
+        const rawList = JSON.parse(savedCats);
+        let migrated = false;
+        const normalized = [];
+        for (const c of (Array.isArray(rawList) ? rawList : defaultCategories)) {
+          const nc = normalizeCategoryName(c);
+          if (nc !== c) migrated = true;
+          if (nc && !normalized.includes(nc)) normalized.push(nc);
+        }
+        window.userCategories = normalized.length > 0 ? normalized : [...defaultCategories];
         if (!window.userCategories.includes("割引")) {
           window.userCategories.push("割引");
-          window.saveUserSettings();
+          migrated = true;
         }
-      } catch {}
+        if (migrated) window.saveUserSettings();
+      } catch {
+        window.userCategories = [...defaultCategories];
+      }
     } else {
       window.userCategories = [...defaultCategories];
     }
@@ -4731,14 +5077,18 @@ Data:${JSON.stringify(legacyExpenses.map(e => ({id: e.id, name: e.name, store: e
       c.style.transition = '';
     });
 
-    const targetTab = element || document.querySelector(`#mainTabsBar .tab[data-tab-id="${tabId}"]`);
-    if (targetTab) targetTab.classList.add('active');
+    document.querySelectorAll(`.tab[data-tab-id="${tabId}"]`).forEach(t => t.classList.add('active'));
+    if (element && element.classList) element.classList.add('active');
 
     const panel = document.getElementById(tabId);
     if (panel) {
       panel.classList.add('active');
       if (dir && prevId !== tabId && !prefersReducedMotion()) {
-        panel.classList.add(dir > 0 ? 'carousel-slide-next' : 'carousel-slide-prev');
+        const animCls = dir > 0 ? 'carousel-slide-next' : 'carousel-slide-prev';
+        panel.classList.add(animCls);
+        panel.addEventListener('animationend', () => {
+          panel.classList.remove('carousel-slide-next', 'carousel-slide-prev');
+        }, { once: true });
       }
     }
 
@@ -4775,6 +5125,7 @@ Data:${JSON.stringify(legacyExpenses.map(e => ({id: e.id, name: e.name, store: e
 
   const navSwipeState = {
     tracking: false,
+    mode: '', // 'touch' | 'mouse'
     lockedAxis: '', // '' | 'x' | 'y'
     startX: 0,
     startY: 0,
@@ -4783,7 +5134,7 @@ Data:${JSON.stringify(legacyExpenses.map(e => ({id: e.id, name: e.name, store: e
     targetEl: null
   };
 
-  function isNavSwipeBlocked(target) {
+  function isNavSwipeBlocked(target, isMouse = false) {
     if (!window.currentUser) return true;
     const appView = document.getElementById('appView');
     if (!appView || appView.classList.contains('hidden')) return true;
@@ -4793,12 +5144,36 @@ Data:${JSON.stringify(legacyExpenses.map(e => ({id: e.id, name: e.name, store: e
     if (menu && menu.classList.contains('is-open')) return true;
     if (target instanceof Element) {
       if (!appView.contains(target)) return true;
-      if (target.closest('input, textarea, select, [data-drag-type]')) return true;
+      // 並び替え専用ハンドル・帳簿タブ・スライダーのみ除外し、カード内の入力欄・ボタン・グラフCanvas上でも横スワイプ可能にする
+      if (target.closest('.drag-handle, .book-tab, input[type="range"], [contenteditable="true"]')) return true;
+      if (isMouse) {
+        const textField = target.closest('input:not([type="button"]):not([type="submit"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]), textarea');
+        if (textField && document.activeElement === textField) return true;
+      }
     }
     return false;
   }
 
+  function applyLiveCarouselDrag(dx) {
+    if (prefersReducedMotion()) return;
+    const activePanel = document.getElementById(window.currentActiveTabId || 'record');
+    const currentWrap = document.getElementById('navCarouselCurrent');
+    const dampedPanelX = Math.max(-76, Math.min(76, dx * 0.38));
+    const dampedPillX = Math.max(-22, Math.min(22, dx * 0.16));
+    if (activePanel) {
+      activePanel.classList.remove('carousel-slide-next', 'carousel-slide-prev');
+      activePanel.style.transition = 'none';
+      activePanel.style.transform = `translate3d(${dampedPanelX}px, 0, 0)`;
+    }
+    if (currentWrap) {
+      currentWrap.style.transition = 'none';
+      currentWrap.style.transform = `translate3d(${dampedPillX}px, 0, 0)`;
+      currentWrap.style.opacity = String(Math.max(0.45, 1 - Math.abs(dx) / 260));
+    }
+  }
+
   function resetLiveCarouselDrag(animated = true) {
+    document.body.classList.remove('is-swiping-nav');
     const activePanel = document.getElementById(window.currentActiveTabId || 'record');
     const currentWrap = document.getElementById('navCarouselCurrent');
     const ease = animated && !prefersReducedMotion() ? 'transform 180ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease-out' : '';
@@ -4815,38 +5190,34 @@ Data:${JSON.stringify(legacyExpenses.map(e => ({id: e.id, name: e.name, store: e
     }
   }
 
-  document.addEventListener('touchstart', (ev) => {
-    const t = ev.touches?.[0];
-    if (!t || ev.touches.length > 1) return;
-    // 画面左端22px以内からの右スワイプはドロワーオープン用に譲る
-    if (t.clientX <= 22) {
+  function beginNavSwipeGesture(clientX, clientY, target, mode) {
+    if (mode === 'touch' && clientX <= 22) {
       navSwipeState.tracking = false;
       return;
     }
-    if (isNavSwipeBlocked(ev.target)) {
+    if (isNavSwipeBlocked(target, mode === 'mouse')) {
       navSwipeState.tracking = false;
       return;
     }
     navSwipeState.tracking = true;
+    navSwipeState.mode = mode;
     navSwipeState.lockedAxis = '';
-    navSwipeState.startX = t.clientX;
-    navSwipeState.startY = t.clientY;
-    navSwipeState.lastX = t.clientX;
+    navSwipeState.startX = clientX;
+    navSwipeState.startY = clientY;
+    navSwipeState.lastX = clientX;
     navSwipeState.startTime = Date.now();
-    navSwipeState.targetEl = ev.target;
-  }, { passive: true });
+    navSwipeState.targetEl = target;
+  }
 
-  document.addEventListener('touchmove', (ev) => {
+  function moveNavSwipeGesture(clientX, clientY, ev) {
     if (!navSwipeState.tracking) return;
-    const t = ev.touches?.[0];
-    if (!t) return;
-    const dx = t.clientX - navSwipeState.startX;
-    const dy = t.clientY - navSwipeState.startY;
-    navSwipeState.lastX = t.clientX;
+    const dx = clientX - navSwipeState.startX;
+    const dy = clientY - navSwipeState.startY;
+    navSwipeState.lastX = clientX;
 
     if (!navSwipeState.lockedAxis) {
-      if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
-      if (Math.abs(dy) >= Math.abs(dx) * 0.85) {
+      if (Math.abs(dx) < 11 && Math.abs(dy) < 11) return;
+      if (Math.abs(dy) >= Math.abs(dx) * 0.98) {
         navSwipeState.lockedAxis = 'y';
         navSwipeState.tracking = false;
         return;
@@ -4857,38 +5228,31 @@ Data:${JSON.stringify(legacyExpenses.map(e => ({id: e.id, name: e.name, store: e
         return;
       }
       navSwipeState.lockedAxis = 'x';
+      document.body.classList.add('is-swiping-nav');
       clearLongPressTimers();
     }
 
-    if (navSwipeState.lockedAxis === 'x' && !prefersReducedMotion()) {
-      const activePanel = document.getElementById(window.currentActiveTabId || 'record');
-      const currentWrap = document.getElementById('navCarouselCurrent');
-      const dampedPanelX = Math.max(-72, Math.min(72, dx * 0.36));
-      const dampedPillX = Math.max(-22, Math.min(22, dx * 0.16));
-      if (activePanel) {
-        activePanel.style.transition = 'none';
-        activePanel.style.transform = `translate3d(${dampedPanelX}px, 0, 0)`;
-      }
-      if (currentWrap) {
-        currentWrap.style.transition = 'none';
-        currentWrap.style.transform = `translate3d(${dampedPillX}px, 0, 0)`;
-        currentWrap.style.opacity = String(Math.max(0.45, 1 - Math.abs(dx) / 260));
-      }
+    if (navSwipeState.lockedAxis === 'x') {
+      if (ev && ev.cancelable) ev.preventDefault();
+      applyLiveCarouselDrag(dx);
     }
-  }, { passive: true });
+  }
 
-  function finishNavTouchSwipe() {
+  function finishNavSwipeGesture() {
     if (!navSwipeState.tracking) return;
     const wasX = navSwipeState.lockedAxis === 'x';
     const dx = navSwipeState.lastX - navSwipeState.startX;
     const elapsed = Math.max(1, Date.now() - navSwipeState.startTime);
     const vx = dx / elapsed; // px/ms
     navSwipeState.tracking = false;
+    navSwipeState.mode = '';
     navSwipeState.lockedAxis = '';
+    document.body.classList.remove('is-swiping-nav');
 
     if (!wasX) return;
 
-    const triggered = Math.abs(dx) >= 52 || (Math.abs(dx) >= 24 && Math.abs(vx) >= 0.36);
+    window._suppressClickUntil = Date.now() + 360;
+    const triggered = Math.abs(dx) >= 44 || (Math.abs(dx) >= 22 && Math.abs(vx) >= 0.28);
     if (triggered) {
       resetLiveCarouselDrag(false);
       // 左へスワイプ (dx < 0) → 次の項目 (+1)、右へスワイプ (dx > 0) → 前の項目 (-1)
@@ -4898,35 +5262,57 @@ Data:${JSON.stringify(legacyExpenses.map(e => ({id: e.id, name: e.name, store: e
     }
   }
 
-  document.addEventListener('touchend', finishNavTouchSwipe, { passive: true });
+  // キャプチャ段階で検知することでカード内のボタン・入力欄・Chart.jsのCanvas上でも確実にスワイプが反応する
+  document.addEventListener('touchstart', (ev) => {
+    const t = ev.touches?.[0];
+    if (!t || ev.touches.length > 1) return;
+    beginNavSwipeGesture(t.clientX, t.clientY, ev.target, 'touch');
+  }, { passive: true, capture: true });
+
+  document.addEventListener('touchmove', (ev) => {
+    if (!navSwipeState.tracking || navSwipeState.mode !== 'touch') return;
+    const t = ev.touches?.[0];
+    if (!t) return;
+    moveNavSwipeGesture(t.clientX, t.clientY, ev);
+  }, { passive: false, capture: true });
+
+  document.addEventListener('touchend', () => {
+    if (navSwipeState.mode === 'touch') finishNavSwipeGesture();
+  }, { passive: true, capture: true });
+
   document.addEventListener('touchcancel', () => {
-    if (navSwipeState.tracking) {
+    if (navSwipeState.tracking && navSwipeState.mode === 'touch') {
       navSwipeState.tracking = false;
+      navSwipeState.mode = '';
       navSwipeState.lockedAxis = '';
       resetLiveCarouselDrag(true);
     }
-  }, { passive: true });
+  }, { passive: true, capture: true });
 
-  // PCマウスでの横ドラッグスワイプ＆トラックパッド2本指の左右スワイプにも対応
-  let mouseSwipeStart = null;
-  document.addEventListener('pointerdown', (ev) => {
-    if (ev.pointerType === 'touch' || ev.button !== 0) return;
-    if (isNavSwipeBlocked(ev.target)) return;
-    if (ev.target instanceof Element && ev.target.closest('a, canvas')) return;
-    mouseSwipeStart = { x: ev.clientX, y: ev.clientY, target: ev.target };
-  });
-  document.addEventListener('pointerup', (ev) => {
-    if (!mouseSwipeStart || ev.pointerType === 'touch') return;
-    const dx = ev.clientX - mouseSwipeStart.x;
-    const dy = ev.clientY - mouseSwipeStart.y;
-    const target = mouseSwipeStart.target;
-    mouseSwipeStart = null;
-    if (Math.abs(dx) >= 56 && Math.abs(dx) > Math.abs(dy) * 1.4 && !canHorizontalScrollInside(target, dx)) {
-      clearLongPressTimers();
-      window._suppressClickUntil = Date.now() + 320;
-      window.stepNavSection(dx < 0 ? 1 : -1);
+  // PCマウスでのカード内横ドラッグスワイプにもライブ追従付きで対応
+  document.addEventListener('mousedown', (ev) => {
+    if (ev.button !== 0) return;
+    beginNavSwipeGesture(ev.clientX, ev.clientY, ev.target, 'mouse');
+  }, { capture: true });
+
+  document.addEventListener('mousemove', (ev) => {
+    if (!navSwipeState.tracking || navSwipeState.mode !== 'mouse') return;
+    if ((ev.buttons & 1) === 0) {
+      finishNavSwipeGesture();
+      return;
     }
-  });
+    moveNavSwipeGesture(ev.clientX, ev.clientY, ev);
+  }, { capture: true });
+
+  document.addEventListener('mouseup', () => {
+    if (navSwipeState.mode === 'mouse') finishNavSwipeGesture();
+  }, { capture: true });
+
+  document.addEventListener('dragstart', (ev) => {
+    if (navSwipeState.tracking && navSwipeState.lockedAxis === 'x') {
+      ev.preventDefault();
+    }
+  }, { capture: true });
 
   let lastWheelSwipeTime = 0;
   let wheelAccumX = 0;
@@ -5211,7 +5597,7 @@ Data:${JSON.stringify(legacyExpenses.map(e => ({id: e.id, name: e.name, store: e
 
       const catInstructions = window.aiAutoCategory
         ? `Classify into [${allowedCategories.join(', ')}]:
-"食費(純)":raw ingredients/staples
+"食費(食材)":raw ingredients/staples
 "食費(外食)":restaurant/cafe/fastfood
 "食費(弁当)":bento/deli/sandwiches
 "食費(嗜好品)":snacks/sweets/drinks/alcohol
@@ -5235,7 +5621,8 @@ Rules:
 4. Only output name="外税(消費税)", category="税" when tax is explicitly added on top of subtotal.
 5. Discounts/coupons/markdowns/bundle-off: output as separate item with NEGATIVE unit_price & NEGATIVE price, qty=1, tax=0, category="割引", isDiscount=true.
 6. Redeemed points used as payment discount: output with NEGATIVE price, qty=1, tax=0, category="割引", isPoint=true, pointType=brand, pointAmount=positive yen value. Ignore earned/balance points.
-7. Remove branch names from store. ${catInstructions}` },
+7. Set isAlcohol=true ONLY for alcoholic beverages (beer, chuhai, sour, highball, sake, shochu, wine, whisky, plum wine, cocktails); false for cooking sake/mirin/non-alcoholic/food.
+8. Remove branch names from store. ${catInstructions}` },
             { inline_data: { mime_type: "image/jpeg", data: base64String } }
           ]
         }],
@@ -5260,6 +5647,7 @@ Rules:
                     category: { type: "STRING", enum: allowedCategories },
                     isDiscount: { type: "BOOLEAN" },
                     isPoint: { type: "BOOLEAN" },
+                    isAlcohol: { type: "BOOLEAN" },
                     pointType: { type: "STRING" },
                     pointAmount: { type: "INTEGER" },
                     memo: { type: "STRING" }
@@ -5305,6 +5693,7 @@ Rules:
           category: cat,
           isDiscount: Boolean(item.isDiscount || cat === '割引' || item.price < 0),
           isPoint: Boolean(item.isPoint),
+          isAlcohol: typeof item.isAlcohol === 'boolean' ? item.isAlcohol : undefined,
           pointType: item.pointType || '',
           pointAmount: parseInt(item.pointAmount) || 0,
           memo: item.memo || "",
@@ -5315,11 +5704,11 @@ Rules:
       }
 
       if (!window.tempParsedItems.length) throw new Error("商品を読み取れませんでした");
-      finishOcrGauge(true);
+      await finishOcrGauge(true);
       if (e.target?.value !== undefined) e.target.value = '';
       window.showOcrConfirmModal();
     } catch (error) {
-      finishOcrGauge(false);
+      await finishOcrGauge(false);
       if (e.target?.value !== undefined) e.target.value = '';
       notify(`解析エラー: ${error.message}`);
     }
@@ -5456,6 +5845,10 @@ Rules:
     const cat = document.getElementById('inputCategory').value;
     const isTax = name === "外税(消費税)" || cat === "税";
     const isDisc = cat === "割引" || unitPrice < 0;
+    const manualAlcEl = document.getElementById('inputIsAlcohol');
+    const isAlcoholVal = (!isTax && !isDisc)
+      ? (manualAlcEl ? Boolean(manualAlcEl.checked) : detectAlcoholByFields({ name, category: cat, memo: document.getElementById('inputMemo').value }))
+      : false;
 
     const expense = sanitizeExpense({
       id: nowTs.toString() + Math.random().toString(36).substring(2, 9),
@@ -5471,6 +5864,7 @@ Rules:
       tax: (isDisc || isInternalTaxLine({name})) ? 0 : (parseInt(document.getElementById('inputTax').value) || 0),
       category: isDisc ? "割引" : cat,
       isDiscount: isDisc,
+      isAlcohol: isAlcoholVal,
       memo: document.getElementById('inputMemo').value.trim() || "",
       isNecessary: isTax ? true : null
     });
@@ -5481,6 +5875,8 @@ Rules:
     document.getElementById('inputQty').value = '1';
     document.getElementById('inputTax').value = '';
     document.getElementById('inputMemo').value = '';
+    if (document.getElementById('inputIsAlcohol')) document.getElementById('inputIsAlcohol').checked = false;
+    window._manualAlcoholTouched = false;
     notify("記録しました");
   };
 
@@ -5560,14 +5956,14 @@ Rules:
         const bg = isYes ? 'var(--pale-green)' : 'var(--pale-red)';
         const border = isYes ? 'var(--pale-green-border)' : 'var(--pale-red-border)';
         html += `
-          <div class="history-item" style="margin-left:6px;">
-            <div style="display:flex; align-items:center;">
-              <span class="material-symbols-outlined" style="background:${bg}; border:1px solid ${border}; border-radius:50%; padding:5px; font-size:15px; color:${color}; width:26px; height:26px; text-align:center;">${icon}</span>
-              <div style="margin-left:12px;"><div style="font-weight:bold; font-size:14px;">${escHtml(e.name)}</div></div>
+          <div class="history-item" style="margin-left:6px; gap:10px;">
+            <div style="display:flex; align-items:center; flex:1; min-width:0;">
+              <span class="material-symbols-outlined swipe-record-thumb-icon" style="background:${bg}; border:1px solid ${border}; color:${color};">${icon}</span>
+              <div style="margin-left:12px; flex:1; min-width:0;"><div style="font-weight:bold; font-size:14px; overflow-wrap:anywhere; word-break:break-word;">${escHtml(e.name)}</div></div>
             </div>
-            <div style="display:flex; align-items:center;">
-              <span style="font-weight:bold; margin-right:12px;">${fmtYen(getSignedAmount(e))}</span>
-              <button class="outline" style="padding:5px 12px; font-size:12px;" onclick="undoSwipe('${escJs(e.id)}')">戻す</button>
+            <div style="display:flex; align-items:center; flex-shrink:0;">
+              <span style="font-weight:bold; margin-right:12px; white-space:nowrap;">${fmtYen(getSignedAmount(e))}</span>
+              <button class="outline" style="padding:5px 12px; font-size:12px; flex-shrink:0;" onclick="undoSwipe('${escJs(e.id)}')">戻す</button>
             </div>
           </div>`;
       });
@@ -6260,6 +6656,8 @@ Rules:
     }
     categorySelect.value = effCat;
     document.getElementById('editMemo').value = e.memo || "";
+    const editAlcEl = document.getElementById('editIsAlcohol');
+    if (editAlcEl) editAlcEl.checked = isAlcoholExpense(e);
     openAnimatedOverlay(document.getElementById('editModal'));
   };
 
@@ -6298,6 +6696,10 @@ Rules:
     e.category = isDisc ? '割引' : cat;
     e.isDiscount = isDisc;
     e.memo = document.getElementById('editMemo').value.trim();
+    const editAlcEl = document.getElementById('editIsAlcohol');
+    e.isAlcohol = (!isDisc && cat !== '税' && e.name !== '外税(消費税)')
+      ? (editAlcEl ? Boolean(editAlcEl.checked) : isAlcoholExpense(e))
+      : false;
 
     const ok = await fsSaveExpense(e);
     if (ok) {
@@ -6374,6 +6776,68 @@ Rules:
 
   window.closeCategoryModal = function() { closeAnimatedOverlay(document.getElementById('categoryModal')); };
 
+  function updateAlcoholBarDOM(barId, amountId, metaId, chevronId, alcoholTotal, alcoholCount, grossBase) {
+    const bar = document.getElementById(barId);
+    const amtEl = document.getElementById(amountId);
+    const metaEl = document.getElementById(metaId);
+    const chevEl = document.getElementById(chevronId);
+    if (!bar || !amtEl) return;
+    amtEl.textContent = fmtYen(alcoholTotal);
+    const hasAlc = alcoholTotal > 0 && alcoholCount > 0;
+    bar.classList.toggle('is-zero', !hasAlc);
+    if (chevEl) chevEl.classList.toggle('hidden', !hasAlc);
+    if (metaEl) {
+      if (hasAlc) {
+        const pctText = grossBase > 0 ? ` • ${Math.round((alcoholTotal / grossBase) * 100)}%` : '';
+        metaEl.textContent = `${alcoholCount}点${pctText}`;
+      } else {
+        metaEl.textContent = '';
+      }
+    }
+  }
+
+  window.showAlcoholDetails = function() {
+    if (window.currentAnalysisMode !== 'expense') return;
+    const selectedMonth = document.getElementById('monthSelector').value;
+    if (!selectedMonth) return;
+    const items = window.expenses
+      .filter(e => e.date.startsWith(selectedMonth) && isAlcoholExpense(e))
+      .sort((a, b) => b.date.localeCompare(a.date) || (getRecordTimestamp(b) - getRecordTimestamp(a)));
+    if (items.length === 0) return;
+    const html = items.map(item => `
+      <div class="history-item" style="margin-left:0;" onclick="closeCategoryModal(); openEditModal('${escJs(item.id)}')">
+        <div>
+          <div style="font-weight:bold; font-size:14px;">${escHtml(item.name)}</div>
+          <div style="font-size:12px; color:#888;">${escHtml(item.date)} • ${escHtml(item.store)} (${escHtml(getEffectiveCategory(item))})</div>
+        </div>
+        <div style="font-weight:bold;">${fmtYen(getSignedAmount(item))}</div>
+      </div>`).join('');
+    document.getElementById('categoryModalTitle').innerText = `${selectedMonth} : 酒類`;
+    document.getElementById('categoryModalList').innerHTML = html;
+    openAnimatedOverlay(document.getElementById('categoryModal'));
+  };
+
+  window.showCustomPeriodAlcoholDetails = function() {
+    const start = document.getElementById('customStartDate').value;
+    const end = document.getElementById('customEndDate').value;
+    if (!start || !end || start > end) return;
+    const items = window.expenses
+      .filter(e => e.date >= start && e.date <= end && isAlcoholExpense(e))
+      .sort((a, b) => b.date.localeCompare(a.date) || (getRecordTimestamp(b) - getRecordTimestamp(a)));
+    if (items.length === 0) return;
+    const html = items.map(item => `
+      <div class="history-item" style="margin-left:0;" onclick="closeCategoryModal(); openEditModal('${escJs(item.id)}')">
+        <div>
+          <div style="font-weight:bold; font-size:14px;">${escHtml(item.name)}</div>
+          <div style="font-size:12px; color:#888;">${escHtml(item.date)} • ${escHtml(item.store)} (${escHtml(getEffectiveCategory(item))})</div>
+        </div>
+        <div style="font-weight:bold;">${fmtYen(getSignedAmount(item))}</div>
+      </div>`).join('');
+    document.getElementById('categoryModalTitle').innerText = `${start}〜${end} : 酒類`;
+    document.getElementById('categoryModalList').innerHTML = html;
+    openAnimatedOverlay(document.getElementById('categoryModal'));
+  };
+
   window.renderCustomPeriodAnalysis = function() {
     const start = document.getElementById('customStartDate').value;
     const end = document.getElementById('customEndDate').value;
@@ -6382,13 +6846,17 @@ Rules:
     const expFiltered = window.expenses.filter(e => e.date >= start && e.date <= end);
     const incFiltered = window.incomes.filter(i => i.date >= start && i.date <= end);
 
-    let grossExp = 0, discountSum = 0;
+    let grossExp = 0, discountSum = 0, periodAlcoholTotal = 0, periodAlcoholCount = 0;
     const expByCat = { '割引': 0 };
     expFiltered.forEach(e => {
       const amt = getSignedAmount(e);
       const cat = getEffectiveCategory(e);
       expByCat[cat] = (expByCat[cat] || 0) + amt;
       if (amt < 0) discountSum += amt; else grossExp += amt;
+      if (isAlcoholExpense(e)) {
+        periodAlcoholTotal += amt;
+        periodAlcoholCount += getItemCount(e);
+      }
     });
     const netExpTotal = grossExp + discountSum; // 割引(負の値)で総額を相殺
 
@@ -6416,7 +6884,7 @@ Rules:
       const pct = (!isDisc && grossExp > 0) ? `${Math.round((val / grossExp) * 100)}%` : '節約相殺';
       const dotCol = isDisc ? DISCOUNT_COLOR : chartColors[idx % chartColors.length];
       return `<li onclick="showCustomPeriodDetails('expense', '${escJs(cat)}', '${start}', '${end}')">
-        <div style="display:flex; align-items:center;"><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${dotCol};margin-right:8px;"></span>${escHtml(cat)}</div>
+        <div style="display:flex; align-items:center;"><span style="display:inline-block;width:10px;height:10px;min-width:10px;flex-shrink:0;border-radius:50%;background:${dotCol};margin-right:8px;"></span>${escHtml(cat)}</div>
         <div><span style="font-weight:bold; color:${isDisc ? 'var(--green-text)' : 'inherit'};">${fmtYen(val)}</span> <span style="color:#888; font-size:12px; margin-left:6px;">${pct}</span></div>
       </li>`;
     }).join('');
@@ -6426,11 +6894,12 @@ Rules:
       const val = incBySrc[src];
       const pct = incTotal === 0 ? 0 : Math.round((val / incTotal) * 100);
       return `<li onclick="showCustomPeriodDetails('income', '${escJs(src)}', '${start}', '${end}')">
-        <div style="display:flex; align-items:center;"><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${incomeChartColors[idx % incomeChartColors.length]};margin-right:8px;"></span>${escHtml(src)}</div>
+        <div style="display:flex; align-items:center;"><span style="display:inline-block;width:10px;height:10px;min-width:10px;flex-shrink:0;border-radius:50%;background:${incomeChartColors[idx % incomeChartColors.length]};margin-right:8px;"></span>${escHtml(src)}</div>
         <div><span style="font-weight:bold; color:var(--green-text);">+¥${val.toLocaleString()}</span> <span style="color:#888; font-size:12px; margin-left:6px;">${pct}%</span></div>
       </li>`;
     }).join('') : '<li style="color:#888; justify-content:center; cursor:default;">期間内の収入はありません</li>';
 
+    updateAlcoholBarDOM('customPeriodAlcoholBar', 'customPeriodAlcoholAmount', 'customPeriodAlcoholMeta', 'customPeriodAlcoholChevron', periodAlcoholTotal, periodAlcoholCount, grossExp);
     document.getElementById('customPeriodResult').classList.remove('hidden');
   };
 
@@ -6483,6 +6952,11 @@ Rules:
       if (window.pointChartInstance) window.pointChartInstance.destroy();
       document.getElementById('chartLegend').innerHTML = '';
       document.getElementById('tenDaysLegend').innerHTML = '';
+      const alcBarEmpty = document.getElementById('alcoholSummaryBar');
+      if (alcBarEmpty) {
+        alcBarEmpty.classList.toggle('hidden', window.currentAnalysisMode !== 'expense');
+        updateAlcoholBarDOM('alcoholSummaryBar', 'alcoholSummaryAmount', 'alcoholSummaryMeta', 'alcoholSummaryChevron', 0, 0, 0);
+      }
       return;
     }
 
@@ -6498,9 +6972,13 @@ Rules:
     let discountTotal = 0; // 負の値
     let savingsBreakdown = {}; // 割引・ポイント種別ごとの節約額(正の値でドーナツ可視化、凡例は負の値)
 
+    let alcoholTotal = 0;
+    let alcoholCount = 0;
+
     if (isExp) {
       document.getElementById('evaluationCard').classList.remove('hidden');
       document.getElementById('pointAnalysisCard').classList.remove('hidden');
+      document.getElementById('alcoholSummaryBar')?.classList.remove('hidden');
       let yesTotal = 0, noTotal = 0;
 
       monthData.forEach(e => {
@@ -6515,8 +6993,13 @@ Rules:
           grossTotal += amt;
           if (e.isNecessary === true && e.name !== "外税(消費税)") yesTotal += amt;
           else if (e.isNecessary === false) noTotal += amt;
+          if (isAlcoholExpense(e)) {
+            alcoholTotal += amt;
+            alcoholCount += getItemCount(e);
+          }
         }
       });
+      updateAlcoholBarDOM('alcoholSummaryBar', 'alcoholSummaryAmount', 'alcoholSummaryMeta', 'alcoholSummaryChevron', alcoholTotal, alcoholCount, grossTotal);
 
       const reviewedTotal = yesTotal + noTotal;
       const yesPct = reviewedTotal === 0 ? 0 : Math.round((yesTotal / reviewedTotal) * 100);
@@ -6550,7 +7033,7 @@ Rules:
         sKeys.forEach((k, idx) => {
           const val = savingsBreakdown[k];
           const pct = Math.round((val / savedTotalAbs) * 100);
-          const dot = `<span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:${chartColors[idx % chartColors.length]};margin-right:8px;"></span>`;
+          const dot = `<span style="display:inline-block;width:12px;height:12px;min-width:12px;flex-shrink:0;border-radius:50%;background:${chartColors[idx % chartColors.length]};margin-right:8px;"></span>`;
           pLegendHtml += `<li onclick="showCategoryDetails('割引')"><div>${dot}${escHtml(k)}</div> <div><span style="color:var(--green-text); font-weight:bold;">-¥${val.toLocaleString()}</span> <span style="color:#888; font-size:12px; margin-left:8px;">${pct}%</span></div></li>`;
         });
         pLegendHtml += `<li style="border-top: 1px solid var(--border-color); font-size: 15px; margin-top:8px;"><div>節約合計</div> <span style="color:var(--green-text); font-weight:bold;">-¥${savedTotalAbs.toLocaleString()}</span></li>`;
@@ -6564,6 +7047,7 @@ Rules:
     } else {
       document.getElementById('evaluationCard').classList.add('hidden');
       document.getElementById('pointAnalysisCard').classList.add('hidden');
+      document.getElementById('alcoholSummaryBar')?.classList.add('hidden');
       monthData.forEach(i => {
         totals[i.source] = (totals[i.source] || 0) + i.amount;
         grossTotal += i.amount;
@@ -6594,13 +7078,13 @@ Rules:
     sortedCats.forEach((cat, idx) => {
       const val = totals[cat];
       const pct = grossTotal === 0 ? 0 : Math.round((val / grossTotal) * 100);
-      const dot = `<span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:${currentPieColors[idx % currentPieColors.length]};margin-right:8px;"></span>`;
+      const dot = `<span style="display:inline-block;width:12px;height:12px;min-width:12px;flex-shrink:0;border-radius:50%;background:${currentPieColors[idx % currentPieColors.length]};margin-right:8px;"></span>`;
       legendHtml += `<li onclick="showCategoryDetails('${escJs(cat)}')"><div>${dot}${escHtml(cat)}</div> <div><span>¥${val.toLocaleString()}</span> <span style="color:#888; font-size:12px; margin-left:8px;">${pct}%</span></div></li>`;
     });
 
     const netMonthTotal = isExp ? (grossTotal + discountTotal) : grossTotal;
     if (isExp) {
-      const discDot = `<span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:${DISCOUNT_COLOR};margin-right:8px;"></span>`;
+      const discDot = `<span style="display:inline-block;width:12px;height:12px;min-width:12px;flex-shrink:0;border-radius:50%;background:${DISCOUNT_COLOR};margin-right:8px;"></span>`;
       legendHtml += `<li onclick="showCategoryDetails('割引')"><div>${discDot}割引 (ポイント消費含む)</div> <div><span style="color:var(--green-text); font-weight:bold;">${fmtYen(discountTotal)}</span> <span style="color:var(--green-text); font-size:12px; margin-left:8px;">節約</span></div></li>`;
       legendHtml += `<li style="border-top: 1px solid var(--border-color); font-size: 15px; margin-top:8px; cursor:default;">
         <div>実質合計 <span style="font-size:11px; color:#888; font-weight:normal;">(割引前 ¥${grossTotal.toLocaleString()})</span></div>
@@ -6819,9 +7303,9 @@ Rules:
     });
 
     let legendHtml = Object.keys(totals).map((cat, i) =>
-      `<li><div><span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:${chartColors[i%chartColors.length]};margin-right:8px;"></span>${escHtml(cat)}</div><span>¥${totals[cat].toLocaleString()}</span></li>`
+      `<li><div><span style="display:inline-block;width:12px;height:12px;min-width:12px;flex-shrink:0;border-radius:50%;background:${chartColors[i%chartColors.length]};margin-right:8px;"></span>${escHtml(cat)}</div><span>¥${totals[cat].toLocaleString()}</span></li>`
     ).join('');
-    legendHtml += `<li><div><span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:${DISCOUNT_COLOR};margin-right:8px;"></span>割引</div><span style="color:var(--green-text);">${fmtYen(discTotal)}</span></li>`;
+    legendHtml += `<li><div><span style="display:inline-block;width:12px;height:12px;min-width:12px;flex-shrink:0;border-radius:50%;background:${DISCOUNT_COLOR};margin-right:8px;"></span>割引</div><span style="color:var(--green-text);">${fmtYen(discTotal)}</span></li>`;
     legendHtml += `<li style="border-top:1px solid var(--border-color);font-weight:bold;"><div>実質合計</div><span>${fmtYen(grossTotal + discTotal)}</span></li>`;
     document.getElementById('adminChartLegend').innerHTML = legendHtml;
 
@@ -6955,12 +7439,17 @@ Data:${JSON.stringify(monthData.slice(0, 70).map(e => isExp ? {d:e.date, n:e.nam
       const response = await window.fetchWithRetry(`https://generativelanguage.googleapis.com/v1beta/models/${targetModel}:generateContent?key=${encodeURIComponent(apiKey)}`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
       });
-      finishAdviceGauge();
-      if (!response.ok) { adviceElem.innerText = `分析に失敗しました (${response.status})`; return; }
+      if (!response.ok) {
+        await finishAdviceGauge(false);
+        adviceElem.innerText = `分析に失敗しました (${response.status})`;
+        return;
+      }
       const result = await response.json();
-      adviceElem.innerText = result.candidates?.[0]?.content?.parts?.[0]?.text || "結果を取得できませんでした。";
+      const adviceText = result.candidates?.[0]?.content?.parts?.[0]?.text || "結果を取得できませんでした。";
+      await finishAdviceGauge(true);
+      adviceElem.innerText = adviceText;
     } catch {
-      finishAdviceGauge();
+      await finishAdviceGauge(false);
       adviceElem.innerText = "通信エラーが発生しました。";
     }
   };
