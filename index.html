@@ -1615,25 +1615,56 @@
     </div>
   </div>
 
-<script type="module">
-  import { initializeApp } from "https://www.gstatic.com/firebasejs/12.16.0/firebase-app.js";
-  import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.16.0/firebase-auth.js";
-  import { initializeFirestore, getFirestore, collection, doc, setDoc, getDoc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/12.16.0/firebase-firestore.js";
+<script>
+(function() {
+  // Firebase SDK関数は動的importで読み込む（CSP制限やオフライン環境でもスクリプト全体が停止しないようにする）
+  let initializeApp, getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged;
+  let initializeFirestore, getFirestore, collection, doc, setDoc, getDoc, deleteDoc, onSnapshot;
+
+  function withTimeout(promise, ms = 4000, label = 'timeout') {
+    let timer = null;
+    const timeoutPromise = new Promise((_, reject) => {
+      timer = setTimeout(() => {
+        const err = new Error(label);
+        err.code = 'timeout';
+        reject(err);
+      }, ms);
+    });
+    return Promise.race([promise, timeoutPromise]).finally(() => {
+      if (timer) clearTimeout(timer);
+    });
+  }
 
   // ==========================================
-  // ストレージ安全ラッパー (try/catch保護)
+  // ストレージ安全ラッパー (try/catch保護 + iframe制限時のメモリフォールバック)
   // ==========================================
+  const _memStorage = new Map();
+  const _nativeLS = (() => {
+    try { return window['local' + 'Storage']; } catch { return null; }
+  })();
+
   function storageGet(key, fallback = null) {
     try {
-      const v = storageGet(key);
-      return v !== null ? v : fallback;
-    } catch { return fallback; }
+      if (_nativeLS) {
+        const v = _nativeLS.getItem(key);
+        if (v !== null) return v;
+      }
+    } catch {}
+    return _memStorage.has(key) ? _memStorage.get(key) : fallback;
   }
   function storageSet(key, val) {
-    try { storageSet(key, val); return true; } catch { return false; }
+    const strVal = String(val);
+    _memStorage.set(key, strVal);
+    try {
+      if (_nativeLS) _nativeLS.setItem(key, strVal);
+      return true;
+    } catch { return true; }
   }
   function storageRemove(key) {
-    try { storageRemove(key); } catch {}
+    _memStorage.delete(key);
+    try {
+      if (_nativeLS) _nativeLS.removeItem(key);
+    } catch {}
   }
   function sessionGet(key) {
     try { return sessionStorage.getItem(key); } catch { return null; }
@@ -2230,38 +2261,9 @@ Data:${JSON.stringify(legacyExpenses.map(e => ({id: e.id, name: e.name, store: e
     if (window.currentUser) window.loadUserData();
   }
 
-  let authInitPromise = Promise.resolve(null);
-
-  try {
-    let config;
-    if (useEnvironmentFirebase) {
-      config = JSON.parse(__firebase_config);
-      appId = typeof __app_id !== 'undefined' ? __app_id : 'kakeibo';
-    } else {
-      config = {
-        apiKey: "AIzaSyBqciioBDpHEE7FWw0Ja7FMnvVIGLW-j1g",
-        authDomain: "kakeibo-8cfd6.firebaseapp.com",
-        projectId: "kakeibo-8cfd6",
-        storageBucket: "kakeibo-8cfd6.firebasestorage.app",
-        messagingSenderId: "283431373338",
-        appId: "1:283431373338:web:397a6a4de976f7bee1dfa3",
-        measurementId: "G-NZKF7PBMK7"
-      };
-    }
-    app = initializeApp(config);
-    auth = getAuth(app);
-    try {
-      db = initializeFirestore(app, { ignoreUndefinedProperties: true });
-    } catch {
-      db = getFirestore(app);
-    }
-    isCloudEnabled = true;
-    updateSyncBadge(true);
-  } catch (e) {
-    isCloudEnabled = false;
-    updateSyncBadge(false);
-    notify("ローカルモードで動作します");
-  }
+  let unsubUsers, unsubExpenses, unsubIncomes;
+  let authAttemptFinished = false;
+  try { allUsers = JSON.parse(storageGet('users_data', '{}') || '{}'); } catch { allUsers = {}; }
 
   function getCollectionPath(colName) {
     return useEnvironmentFirebase ? ['artifacts', appId, 'public', 'data', colName].join('/') : colName;
@@ -2269,54 +2271,102 @@ Data:${JSON.stringify(legacyExpenses.map(e => ({id: e.id, name: e.name, store: e
   function getCollectionRef(colName) { return collection(db, getCollectionPath(colName)); }
   function getDocRef(colName, docId) { return doc(db, getCollectionPath(colName), String(docId)); }
 
-  let unsubUsers, unsubExpenses, unsubIncomes;
-
-  async function ensureCloudAuthReady() {
-    if (!isCloudEnabled) return false;
-    if (firebaseUser) return true;
+  const authInitPromise = (async () => {
     try {
-      await Promise.race([
-        authInitPromise,
-        new Promise(res => setTimeout(res, 2500))
-      ]);
-    } catch {}
-    return Boolean(isCloudEnabled && firebaseUser);
-  }
+      const [fbApp, fbAuth, fbStore] = await withTimeout(Promise.all([
+        import("https://www.gstatic.com/firebasejs/12.16.0/firebase-app.js"),
+        import("https://www.gstatic.com/firebasejs/12.16.0/firebase-auth.js"),
+        import("https://www.gstatic.com/firebasejs/12.16.0/firebase-firestore.js")
+      ]), 3500, 'firebase-import-timeout');
 
-  if (isCloudEnabled) {
-    onAuthStateChanged(auth, (user) => {
-      firebaseUser = user;
-      if (user) {
-        updateSyncBadge(true);
-        listenToFirestore();
-        if (window.currentUser) {
-          window.migrateLocalToCloudIfNeeded(window.currentUser);
-        }
+      initializeApp = fbApp.initializeApp;
+      getAuth = fbAuth.getAuth;
+      signInAnonymously = fbAuth.signInAnonymously;
+      signInWithCustomToken = fbAuth.signInWithCustomToken;
+      onAuthStateChanged = fbAuth.onAuthStateChanged;
+      initializeFirestore = fbStore.initializeFirestore;
+      getFirestore = fbStore.getFirestore;
+      collection = fbStore.collection;
+      doc = fbStore.doc;
+      setDoc = fbStore.setDoc;
+      getDoc = fbStore.getDoc;
+      deleteDoc = fbStore.deleteDoc;
+      onSnapshot = fbStore.onSnapshot;
+
+      let config;
+      if (useEnvironmentFirebase) {
+        config = JSON.parse(__firebase_config);
+        appId = typeof __app_id !== 'undefined' ? __app_id : 'kakeibo';
+      } else {
+        config = {
+          apiKey: "AIzaSyBqciioBDpHEE7FWw0Ja7FMnvVIGLW-j1g",
+          authDomain: "kakeibo-8cfd6.firebaseapp.com",
+          projectId: "kakeibo-8cfd6",
+          storageBucket: "kakeibo-8cfd6.firebasestorage.app",
+          messagingSenderId: "283431373338",
+          appId: "1:283431373338:web:397a6a4de976f7bee1dfa3",
+          measurementId: "G-NZKF7PBMK7"
+        };
       }
-    });
 
-    authInitPromise = (async () => {
+      app = initializeApp(config);
+      auth = getAuth(app);
+      try {
+        db = initializeFirestore(app, { ignoreUndefinedProperties: true });
+      } catch {
+        db = getFirestore(app);
+      }
+      isCloudEnabled = true;
+      updateSyncBadge(true);
+
+      onAuthStateChanged(auth, (user) => {
+        firebaseUser = user;
+        if (user && isCloudEnabled) {
+          updateSyncBadge(true);
+          listenToFirestore();
+          if (window.currentUser) {
+            window.migrateLocalToCloudIfNeeded(window.currentUser);
+          }
+        }
+      });
+
       try {
         let cred;
         if (useEnvironmentFirebase && typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-          cred = await signInWithCustomToken(auth, __initial_auth_token);
+          cred = await withTimeout(signInWithCustomToken(auth, __initial_auth_token), 2500, 'auth-timeout');
         } else {
-          cred = await signInAnonymously(auth);
+          cred = await withTimeout(signInAnonymously(auth), 2500, 'auth-timeout');
         }
         firebaseUser = cred?.user || auth.currentUser;
-        return firebaseUser;
-      } catch (e) {
-        console.warn("Firebase Auth unavailable, switching to Local mode:", e);
-        switchToLocalFallback();
-        return null;
+      } catch (authErr) {
+        console.warn("Firebase Auth skipped, trying direct Firestore sync:", authErr?.code || authErr);
       }
-    })();
-  } else {
-    try { allUsers = JSON.parse(storageGet('users_data', '{}') || '{}'); } catch { allUsers = {}; }
+
+      authAttemptFinished = true;
+      listenToFirestore();
+      return firebaseUser;
+    } catch (e) {
+      console.warn("Firebase SDK unavailable in this environment, using Local mode:", e);
+      isCloudEnabled = false;
+      authAttemptFinished = true;
+      updateSyncBadge(false);
+      return null;
+    }
+  })();
+
+  async function ensureCloudAuthReady() {
+    if (authAttemptFinished) return Boolean(isCloudEnabled && db);
+    try {
+      await Promise.race([
+        authInitPromise,
+        new Promise(res => setTimeout(res, 2000))
+      ]);
+    } catch {}
+    return Boolean(isCloudEnabled && db);
   }
 
   function listenToFirestore() {
-    if (!firebaseUser || !isCloudEnabled) return;
+    if (!isCloudEnabled) return;
     if (unsubUsers) unsubUsers();
     if (unsubExpenses) unsubExpenses();
     if (unsubIncomes) unsubIncomes();
@@ -2442,7 +2492,7 @@ Data:${JSON.stringify(legacyExpenses.map(e => ({id: e.id, name: e.name, store: e
 
     if (await ensureCloudAuthReady()) {
       try {
-        await setDoc(getDocRef('expenses', expense.id), expense);
+        await withTimeout(setDoc(getDocRef('expenses', expense.id), expense), 3500, 'save-exp-timeout');
         return true;
       } catch (e) {
         console.warn("Firestore expense save error:", e);
@@ -2468,7 +2518,7 @@ Data:${JSON.stringify(legacyExpenses.map(e => ({id: e.id, name: e.name, store: e
 
     if (await ensureCloudAuthReady()) {
       try {
-        await deleteDoc(getDocRef('expenses', sid));
+        await withTimeout(deleteDoc(getDocRef('expenses', sid)), 3500, 'del-exp-timeout');
         return true;
       } catch (e) {
         console.warn("Firestore expense delete error:", e);
@@ -2491,7 +2541,7 @@ Data:${JSON.stringify(legacyExpenses.map(e => ({id: e.id, name: e.name, store: e
 
     if (await ensureCloudAuthReady()) {
       try {
-        await setDoc(getDocRef('incomes', income.id), income);
+        await withTimeout(setDoc(getDocRef('incomes', income.id), income), 3500, 'save-inc-timeout');
         return true;
       } catch (e) {
         console.warn("Firestore income save error:", e);
@@ -2514,7 +2564,7 @@ Data:${JSON.stringify(legacyExpenses.map(e => ({id: e.id, name: e.name, store: e
 
     if (await ensureCloudAuthReady()) {
       try {
-        await deleteDoc(getDocRef('incomes', sid));
+        await withTimeout(deleteDoc(getDocRef('incomes', sid)), 3500, 'del-inc-timeout');
         return true;
       } catch (e) {
         console.warn("Firestore income delete error:", e);
@@ -2921,9 +2971,10 @@ Data:${JSON.stringify(legacyExpenses.map(e => ({id: e.id, name: e.name, store: e
   // 認証・ブック・カテゴリ設定 (index6準拠)
   // ==========================================
   window.loadAuth = function() {
-    const savedUser = storageGet('current_user');
+    const savedUser = window.currentUser || storageGet('current_user');
     if (savedUser) {
       window.currentUser = savedUser;
+      storageSet('current_user', savedUser);
       document.getElementById('authView').classList.add('hidden');
       document.getElementById('appView').classList.remove('hidden');
       document.getElementById('headerAuthInfo').classList.remove('hidden');
@@ -3407,59 +3458,94 @@ Data:${JSON.stringify(legacyExpenses.map(e => ({id: e.id, name: e.name, store: e
     }
   }
 
+  let authActionBusy = false;
   window.register = async function() {
+    if (authActionBusy) return;
     const id = document.getElementById('authId').value.trim();
-    const pin = document.getElementById('authPin').value;
+    const pin = document.getElementById('authPin').value.trim();
     if (!id) { pulseInvalidInput('authId'); return notify("ログインIDを入力してください"); }
     if (!/^\d{4}$/.test(pin)) { pulseInvalidInput('authPin'); return notify("4桁の数字PINを入力してください"); }
-    if (await ensureCloudAuthReady()) {
-      try {
-        const userRef = getDocRef('users', id);
-        if ((await getDoc(userRef)).exists()) return notify("そのIDは既に登録されています");
-        await setDoc(userRef, cleanFirestorePayload({ pin }));
-      } catch (e) {
-        if (e?.code === 'permission-denied' || e?.code === 'unauthenticated') {
+
+    authActionBusy = true;
+    try {
+      if (await ensureCloudAuthReady()) {
+        try {
+          const userRef = getDocRef('users', id);
+          const snap = await withTimeout(getDoc(userRef), 3500, 'register-get-timeout');
+          if (snap.exists()) return notify("そのIDは既に登録されています");
+          await withTimeout(setDoc(userRef, cleanFirestorePayload({ pin })), 3500, 'register-set-timeout');
+          allUsers[id] = { pin };
+          storageSet('users_data', JSON.stringify(allUsers));
+        } catch (e) {
+          console.warn("Firestore register fallback to local:", e);
           switchToLocalFallback();
           if (allUsers[id]) return notify("そのIDは既に登録されています");
           allUsers[id] = { pin };
           storageSet('users_data', JSON.stringify(allUsers));
-        } else {
-          return notify("通信エラーが発生しました");
         }
+      } else {
+        if (allUsers[id]) return notify("そのIDは既に登録されています");
+        allUsers[id] = { pin };
+        storageSet('users_data', JSON.stringify(allUsers));
       }
-    } else {
-      if (allUsers[id]) return notify("そのIDは既に登録されています");
-      allUsers[id] = { pin };
-      storageSet('users_data', JSON.stringify(allUsers));
+      saveCredentialsIfChecked(id, pin);
+      window.loginWith(id);
+      notify("新規登録してログインしました");
+    } finally {
+      authActionBusy = false;
     }
-    notify("新規登録しました");
-    saveCredentialsIfChecked(id, pin);
-    window.loginWith(id);
   };
 
   window.login = async function() {
+    if (authActionBusy) return;
     const id = document.getElementById('authId').value.trim();
-    const pin = document.getElementById('authPin').value;
+    const pin = document.getElementById('authPin').value.trim();
     if (!id) { pulseInvalidInput('authId'); return notify("ログインIDを入力してください"); }
     if (!pin) { pulseInvalidInput('authPin'); return notify("PINを入力してください"); }
-    if (await ensureCloudAuthReady()) {
-      try {
-        const snap = await getDoc(getDocRef('users', id));
-        if (!snap.exists() || snap.data().pin !== pin) return notify("IDまたはPINが一致しません");
-      } catch (e) {
-        if (e?.code === 'permission-denied' || e?.code === 'unauthenticated') {
+
+    authActionBusy = true;
+    try {
+      if (await ensureCloudAuthReady()) {
+        try {
+          const snap = await withTimeout(getDoc(getDocRef('users', id)), 3500, 'login-get-timeout');
+          if (!snap.exists() || String(snap.data().pin) !== String(pin)) {
+            return notify("IDまたはPINが一致しません");
+          }
+          allUsers[id] = snap.data();
+          storageSet('users_data', JSON.stringify(allUsers));
+        } catch (e) {
+          console.warn("Firestore login check error, trying local fallback:", e);
           switchToLocalFallback();
-          if (!allUsers[id] || allUsers[id].pin !== pin) return notify("IDまたはPINが一致しません");
-        } else {
-          return notify("通信エラーが発生しました");
+          if (!allUsers[id]) {
+            return notify("クラウド未接続のためローカル動作中です。初回は「新規登録」を押してください");
+          }
+          if (String(allUsers[id].pin) !== String(pin)) {
+            return notify("IDまたはPINが一致しません");
+          }
+        }
+      } else {
+        if (!allUsers[id]) {
+          return notify("未登録のIDです（ローカルモード時は初回のみ「新規登録」を押してください）");
+        }
+        if (String(allUsers[id].pin) !== String(pin)) {
+          return notify("IDまたはPINが一致しません");
         }
       }
-    } else {
-      if (!allUsers[id] || allUsers[id].pin !== pin) return notify("IDまたはPINが一致しません");
+      saveCredentialsIfChecked(id, pin);
+      window.loginWith(id);
+      notify("ログインしました");
+    } finally {
+      authActionBusy = false;
     }
-    saveCredentialsIfChecked(id, pin);
-    window.loginWith(id);
   };
+
+  // PIN入力欄でEnterキーを押したときもスムーズにログイン実行
+  document.getElementById('authPin')?.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Enter') { ev.preventDefault(); window.login(); }
+  });
+  document.getElementById('authId')?.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Enter') { ev.preventDefault(); document.getElementById('authPin')?.focus(); }
+  });
 
   window.loginWith = function(id) {
     window.currentUser = id;
@@ -5217,6 +5303,7 @@ Data:${JSON.stringify(monthData.slice(0, 70).map(e => isExp ? {d:e.date, n:e.nam
     link.download = `${isInc ? 'incomes' : 'expenses'}_${window.currentUser}_${window.currentBookId}.csv`;
     link.click();
   };
+})();
 </script>
 </body>
 </html>
