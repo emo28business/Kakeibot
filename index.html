@@ -334,13 +334,14 @@
       box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
     }
 
-    /* タブコンテンツ切り替えアニメーション（8px・200ms・ease-out） */
+    /* タブコンテンツ表示（切り替えアニメーションはJS Web Animations APIで単発再生し終了後の再発火点滅を根絶） */
     .tab-content {
       display: none;
     }
     .tab-content.active {
       display: block;
-      animation: tabPanelEnter var(--dur-open) var(--ease-out) backwards;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
     }
     @keyframes tabPanelEnter {
       from {
@@ -466,7 +467,8 @@
       transition: transform var(--dur-close) var(--ease-in), opacity var(--dur-close) var(--ease-in);
     }
     .swipe-container.swipe-enter {
-      animation: tabPanelEnter var(--dur-open) var(--ease-out) both;
+      transition: none !important;
+      animation: tabPanelEnter var(--dur-open) var(--ease-out);
     }
     .swipe-actions { display: flex; justify-content: center; gap: 16px; margin-top: 22px; }
 
@@ -1241,11 +1243,9 @@
       from { opacity: 0; transform: translate3d(-26px, 0, 0); }
       to { opacity: 1; transform: translate3d(0, 0, 0); }
     }
-    .tab-content.active.carousel-slide-next {
-      animation: tabCarouselFromRight 230ms var(--ease-out) backwards;
-    }
-    .tab-content.active.carousel-slide-prev {
-      animation: tabCarouselFromLeft 230ms var(--ease-out) backwards;
+    #appView canvas {
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
     }
     /* カード内・グラフCanvas上でも縦スクロールを維持したまま横スワイプ移動を可能にする */
     #appView, #appView .card, #appView canvas {
@@ -5031,19 +5031,35 @@ Data:${JSON.stringify(legacyExpenses.map(e => ({id: e.id, name: e.name, store: e
     }
 
     if (typeof currentWrap.animate === 'function') {
-      navCarouselAnimObj = currentWrap.animate(
+      const anim = currentWrap.animate(
         [
           { transform: `translate3d(${dir * travelPx}px, 0, 0) scale(0.92)`, opacity: 0 },
           { transform: 'translate3d(0, 0, 0) scale(1)', opacity: 1 }
         ],
-        { duration: 240, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+        { duration: 220, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'both' }
       );
-      navCarouselAnimObj.onfinish = () => {
-        navCarouselAnimObj = null;
+      navCarouselAnimObj = anim;
+      anim.onfinish = () => {
+        if (navCarouselAnimObj === anim) {
+          currentWrap.style.transform = '';
+          currentWrap.style.opacity = '';
+          try { anim.cancel(); } catch {}
+          navCarouselAnimObj = null;
+        }
         if (stage) stage.style.width = '';
       };
     } else if (stage) {
       stage.style.width = '';
+    }
+  }
+
+  let activePanelAnim = null;
+  let carouselResetTimer = null;
+
+  function cancelActivePanelAnim() {
+    if (activePanelAnim) {
+      try { activePanelAnim.cancel(); } catch {}
+      activePanelAnim = null;
     }
   }
 
@@ -5058,9 +5074,10 @@ Data:${JSON.stringify(legacyExpenses.map(e => ({id: e.id, name: e.name, store: e
 
   window.switchTab = function(tabId, element = null, explicitDir = 0) {
     const prevId = window.currentActiveTabId || 'record';
+    const isTabChanged = prevId !== tabId;
     const ids = window.getVisibleNavSectionIds();
     let dir = explicitDir;
-    if (!dir && prevId !== tabId) {
+    if (!dir && isTabChanged) {
       const oldIdx = ids.indexOf(prevId);
       const newIdx = ids.indexOf(tabId);
       if (oldIdx > -1 && newIdx > -1) {
@@ -5068,12 +5085,19 @@ Data:${JSON.stringify(legacyExpenses.map(e => ({id: e.id, name: e.name, store: e
       }
     }
 
+    if (carouselResetTimer) {
+      clearTimeout(carouselResetTimer);
+      carouselResetTimer = null;
+    }
+    cancelActivePanelAnim();
+
     window.currentActiveTabId = tabId;
 
     document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
     document.querySelectorAll('.tab-content').forEach(c => {
-      c.classList.remove('active', 'carousel-slide-next', 'carousel-slide-prev');
+      c.classList.remove('active');
       c.style.transform = '';
+      c.style.opacity = '';
       c.style.transition = '';
     });
 
@@ -5083,25 +5107,42 @@ Data:${JSON.stringify(legacyExpenses.map(e => ({id: e.id, name: e.name, store: e
     const panel = document.getElementById(tabId);
     if (panel) {
       panel.classList.add('active');
-      if (dir && prevId !== tabId && !prefersReducedMotion()) {
-        const animCls = dir > 0 ? 'carousel-slide-next' : 'carousel-slide-prev';
-        panel.classList.add(animCls);
-        panel.addEventListener('animationend', () => {
-          panel.classList.remove('carousel-slide-next', 'carousel-slide-prev');
-        }, { once: true });
-      }
+    }
+
+    // 描画内容を先に確定させてから同一フレーム内で単発Web Animationを開始し、スワイプ後の再描画点滅を防ぐ
+    if (tabId === 'history') window.updateHistoryTree();
+    if (tabId === 'income') window.updateIncomeHistoryTree();
+    if (tabId === 'schedule') window.renderSchedules();
+    if (tabId === 'analysis') {
+      window.updateMonthSelector();
+      window.renderCharts({ fromNavTransition: isTabChanged });
+    }
+    if (tabId === 'admin') window.loadAdminUsers();
+
+    if (panel && isTabChanged && !prefersReducedMotion() && typeof panel.animate === 'function') {
+      const frames = dir
+        ? [
+            { opacity: 0, transform: `translate3d(${dir > 0 ? 22 : -22}px, 0, 0)` },
+            { opacity: 1, transform: 'translate3d(0, 0, 0)' }
+          ]
+        : [
+            { opacity: 0, transform: 'translate3d(0, 8px, 0)' },
+            { opacity: 1, transform: 'translate3d(0, 0, 0)' }
+          ];
+      const pAnim = panel.animate(frames, {
+        duration: dir ? 210 : 190,
+        easing: 'cubic-bezier(0.22, 1, 0.36, 1)'
+      });
+      activePanelAnim = pAnim;
+      pAnim.onfinish = () => {
+        if (activePanelAnim === pAnim) activePanelAnim = null;
+      };
     }
 
     animateTopLeftNavCarousel(prevId, tabId, dir);
     window.renderNavCarouselDots();
     window.updateMainTabGlider();
     window.closeNavDrawer();
-
-    if (tabId === 'history') window.updateHistoryTree();
-    if (tabId === 'income') window.updateIncomeHistoryTree();
-    if (tabId === 'schedule') window.renderSchedules();
-    if (tabId === 'analysis') { window.updateMonthSelector(); window.renderCharts(); }
-    if (tabId === 'admin') window.loadAdminUsers();
   };
 
   // ==========================================
@@ -5156,12 +5197,16 @@ Data:${JSON.stringify(legacyExpenses.map(e => ({id: e.id, name: e.name, store: e
 
   function applyLiveCarouselDrag(dx) {
     if (prefersReducedMotion()) return;
+    if (carouselResetTimer) {
+      clearTimeout(carouselResetTimer);
+      carouselResetTimer = null;
+    }
+    cancelActivePanelAnim();
     const activePanel = document.getElementById(window.currentActiveTabId || 'record');
     const currentWrap = document.getElementById('navCarouselCurrent');
     const dampedPanelX = Math.max(-76, Math.min(76, dx * 0.38));
     const dampedPillX = Math.max(-22, Math.min(22, dx * 0.16));
     if (activePanel) {
-      activePanel.classList.remove('carousel-slide-next', 'carousel-slide-prev');
       activePanel.style.transition = 'none';
       activePanel.style.transform = `translate3d(${dampedPanelX}px, 0, 0)`;
     }
@@ -5174,19 +5219,28 @@ Data:${JSON.stringify(legacyExpenses.map(e => ({id: e.id, name: e.name, store: e
 
   function resetLiveCarouselDrag(animated = true) {
     document.body.classList.remove('is-swiping-nav');
+    if (carouselResetTimer) {
+      clearTimeout(carouselResetTimer);
+      carouselResetTimer = null;
+    }
     const activePanel = document.getElementById(window.currentActiveTabId || 'record');
     const currentWrap = document.getElementById('navCarouselCurrent');
     const ease = animated && !prefersReducedMotion() ? 'transform 180ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease-out' : '';
     if (activePanel) {
       activePanel.style.transition = ease;
       activePanel.style.transform = '';
-      if (ease) setTimeout(() => { if (activePanel) activePanel.style.transition = ''; }, 190);
     }
     if (currentWrap) {
       currentWrap.style.transition = ease;
       currentWrap.style.transform = '';
       currentWrap.style.opacity = '';
-      if (ease) setTimeout(() => { if (currentWrap) currentWrap.style.transition = ''; }, 190);
+    }
+    if (ease) {
+      carouselResetTimer = setTimeout(() => {
+        carouselResetTimer = null;
+        if (activePanel) activePanel.style.transition = '';
+        if (currentWrap) currentWrap.style.transition = '';
+      }, 190);
     }
   }
 
@@ -5933,6 +5987,7 @@ Rules:
       swipeAnimating = false;
       await fsSaveExpense({ ...e, isNecessary });
       swipeArea.classList.add('swipe-enter');
+      swipeArea.addEventListener('animationend', () => swipeArea.classList.remove('swipe-enter'), { once: true });
     } else {
       await fsSaveExpense({ ...e, isNecessary });
     }
@@ -6941,15 +6996,20 @@ Rules:
     else selector.innerHTML = `<option value="">データなし</option>`;
   };
 
-  // index6のドーナツグラフ・10日推移・年間推移グラフの形を維持
-  window.renderCharts = function() {
+  // index6のドーナツグラフ・10日推移・年間推移グラフの形を維持（スワイプ遷移時のCanvas破棄点滅を防止）
+  window._lastRenderedChartsSig = '';
+
+  window.renderCharts = function(opts = {}) {
+    const fromNavTransition = Boolean(opts && opts.fromNavTransition);
+    const chartAnimOpt = (fromNavTransition || prefersReducedMotion()) ? false : { duration: 260 };
     const selectedMonth = document.getElementById('monthSelector').value;
     if (!selectedMonth) {
-      if (window.doughnutChartInstance) window.doughnutChartInstance.destroy();
-      if (window.tenDaysChartInstance) window.tenDaysChartInstance.destroy();
-      if (window.trendChartInstance) window.trendChartInstance.destroy();
-      if (window.evalTrendChartInstance) window.evalTrendChartInstance.destroy();
-      if (window.pointChartInstance) window.pointChartInstance.destroy();
+      window._lastRenderedChartsSig = '';
+      if (window.doughnutChartInstance) { window.doughnutChartInstance.destroy(); window.doughnutChartInstance = null; }
+      if (window.tenDaysChartInstance) { window.tenDaysChartInstance.destroy(); window.tenDaysChartInstance = null; }
+      if (window.trendChartInstance) { window.trendChartInstance.destroy(); window.trendChartInstance = null; }
+      if (window.evalTrendChartInstance) { window.evalTrendChartInstance.destroy(); window.evalTrendChartInstance = null; }
+      if (window.pointChartInstance) { window.pointChartInstance.destroy(); window.pointChartInstance = null; }
       document.getElementById('chartLegend').innerHTML = '';
       document.getElementById('tenDaysLegend').innerHTML = '';
       const alcBarEmpty = document.getElementById('alcoholSummaryBar');
@@ -6960,12 +7020,36 @@ Rules:
       return;
     }
 
-    document.getElementById('tenDaysTitle').innerText = `${selectedMonth} の10日ごと推移`;
     const isExp = window.currentAnalysisMode === 'expense';
-    document.getElementById('analysisMainTitle').innerText = isExp ? '月次内訳 (出費)' : '月次内訳 (収入)';
-
     const chartData = isExp ? window.expenses : window.incomes;
     const monthData = chartData.filter(e => e.date.startsWith(selectedMonth));
+
+    const nextSig = JSON.stringify([
+      window.currentUser,
+      window.currentBookId,
+      window.currentAnalysisMode,
+      selectedMonth,
+      chartData.length,
+      chartData.map(x => isExp
+        ? [x.id, x.date, getSignedAmount(x), getEffectiveCategory(x), x.isNecessary, isAlcoholExpense(x), x.pointType]
+        : [x.id, x.date, x.source, x.amount]
+      )
+    ]);
+
+    if (fromNavTransition && window._lastRenderedChartsSig === nextSig && window.doughnutChartInstance && window.tenDaysChartInstance && window.trendChartInstance) {
+      try {
+        window.doughnutChartInstance.resize();
+        window.tenDaysChartInstance.resize();
+        window.trendChartInstance.resize();
+        if (window.evalTrendChartInstance) window.evalTrendChartInstance.resize();
+        if (window.pointChartInstance) window.pointChartInstance.resize();
+      } catch {}
+      return;
+    }
+    window._lastRenderedChartsSig = nextSig;
+
+    document.getElementById('tenDaysTitle').innerText = `${selectedMonth} の10日ごと推移`;
+    document.getElementById('analysisMainTitle').innerText = isExp ? '月次内訳 (出費)' : '月次内訳 (収入)';
 
     const totals = {};
     let grossTotal = 0;
@@ -7026,7 +7110,7 @@ Rules:
         window.pointChartInstance = new Chart(ptCtx, {
           type: 'doughnut',
           data: { labels: sKeys, datasets: [{ data: sKeys.map(k => savingsBreakdown[k]), backgroundColor: chartColors, borderWidth: 0 }] },
-          options: { responsive: true, plugins: { legend: { display: false } }, cutout: '70%' }
+          options: { animation: chartAnimOpt, responsive: true, plugins: { legend: { display: false } }, cutout: '70%' }
         });
 
         let pLegendHtml = '';
@@ -7040,7 +7124,7 @@ Rules:
         document.getElementById('pointChartLegend').innerHTML = pLegendHtml;
         document.getElementById('pointChart').classList.remove('hidden');
       } else {
-        if (window.pointChartInstance) window.pointChartInstance.destroy();
+        if (window.pointChartInstance) { window.pointChartInstance.destroy(); window.pointChartInstance = null; }
         document.getElementById('pointChart').classList.add('hidden');
         document.getElementById('pointChartLegend').innerHTML = '<li style="justify-content:center; color:#888; padding:16px; border:none; cursor:default;">割引・ポイント利用はありません</li>';
       }
@@ -7068,6 +7152,7 @@ Rules:
         datasets: [{ data: sortedCats.map(c => totals[c]), backgroundColor: currentPieColors, borderWidth: 0 }]
       },
       options: {
+        animation: chartAnimOpt,
         responsive: true, plugins: { legend: { display: false } }, cutout: '70%',
         onClick: (e, elements) => { if (elements.length > 0) window.showCategoryDetails(sortedCats[elements[0].index]); }
       }
@@ -7110,16 +7195,16 @@ Rules:
     window.tenDaysChartInstance = new Chart(tdCtx, {
       type: 'bar',
       data: { labels: ['上旬', '中旬', '下旬'], datasets: [{ data: blockTotals, backgroundColor: currentBarColors, borderRadius: 6 }] },
-      options: { responsive: true, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
+      options: { animation: chartAnimOpt, responsive: true, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
     });
     document.getElementById('tenDaysLegend').innerHTML = ['上旬', '中旬', '下旬'].map((lbl, i) =>
       `<li style="cursor:default;"><span>${lbl}</span><span style="font-weight:bold;">${fmtYen(blockTotals[i])}</span></li>`
     ).join('');
 
-    renderTrendCharts();
+    renderTrendCharts(chartAnimOpt);
   };
 
-  function renderTrendCharts() {
+  function renderTrendCharts(chartAnimOpt = { duration: 260 }) {
     const isExp = window.currentAnalysisMode === 'expense';
     const allData = isExp ? window.expenses : window.incomes;
     const allMonths = [...new Set(allData.map(e => e.date.substring(0, 7)))].sort();
@@ -7154,6 +7239,7 @@ Rules:
         type: 'bar',
         data: { labels: targetMonths, datasets },
         options: {
+          animation: chartAnimOpt,
           responsive: true, maintainAspectRatio: false,
           scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true } },
           plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: {size: 10} } } }
@@ -7183,6 +7269,7 @@ Rules:
           ]
         },
         options: {
+          animation: chartAnimOpt,
           responsive: true, maintainAspectRatio: false,
           scales: {
             x: { stacked: true },
@@ -7209,6 +7296,7 @@ Rules:
         type: 'bar',
         data: { labels: targetMonths, datasets },
         options: {
+          animation: chartAnimOpt,
           responsive: true, maintainAspectRatio: false,
           scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true } },
           plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: {size: 10} } } }
