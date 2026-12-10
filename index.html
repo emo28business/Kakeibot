@@ -5,6 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Kakeibot - Cloud Sync</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/firebase@12.19.0/firebase-app-compat.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/firebase@12.19.0/firebase-auth-compat.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/firebase@12.19.0/firebase-firestore-compat.js"></script>
   <!-- Google Material Symbols Outlined (輪郭アイコン) を読み込む -->
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined" rel="stylesheet" />
   
@@ -1474,7 +1477,7 @@
 <body>
 
   <header>
-    <h1><span class="logo-wordmark" aria-label="Kakeibot">Kakeib<svg class="logo-robot-o" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="o"><line x1="12" y1="2.5" x2="12" y2="6"/><circle cx="12" cy="2.2" r="1.3" fill="currentColor" stroke="none"/><rect x="4.5" y="6.5" width="15" height="13.5" rx="5.5"/><circle cx="9.3" cy="12.8" r="1.4" fill="currentColor" stroke="none"/><circle cx="14.7" cy="12.8" r="1.4" fill="currentColor" stroke="none"/><line x1="9.5" y1="16.5" x2="14.5" y2="16.5"/><line x1="2.3" y1="12" x2="4.5" y2="12"/><line x1="19.5" y1="12" x2="21.7" y2="12"/></svg>t</span> <span id="syncStatusBadge" class="local-badge">Local</span></h1>
+    <h1><span class="logo-wordmark" aria-label="Kakeibot">Kakeib<svg class="logo-robot-o" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="o"><line x1="12" y1="2.5" x2="12" y2="6"/><circle cx="12" cy="2.2" r="1.3" fill="currentColor" stroke="none"/><rect x="4.5" y="6.5" width="15" height="13.5" rx="5.5"/><circle cx="9.3" cy="12.8" r="1.4" fill="currentColor" stroke="none"/><circle cx="14.7" cy="12.8" r="1.4" fill="currentColor" stroke="none"/><line x1="9.5" y1="16.5" x2="14.5" y2="16.5"/><line x1="2.3" y1="12" x2="4.5" y2="12"/><line x1="19.5" y1="12" x2="21.7" y2="12"/></svg>t</span> <span id="syncStatusBadge" class="local-badge" onclick="forceCloudResync()" style="cursor:pointer;" title="クリックしてクラウドと再同期">Syncing...</span></h1>
     <div id="headerAuthInfo" class="hidden" style="display: flex; align-items: center; gap: 16px; position: relative;">
       <span style="font-size: 14px; font-weight: bold; color: var(--primary); display:flex; align-items:center;" id="displayUserId"></span>
       
@@ -1973,6 +1976,9 @@
 
       <div class="card">
         <h2>データ管理</h2>
+        <button type="button" class="outline" onclick="forceCloudResync()" style="width: 100%; margin-bottom: 12px; border-color: var(--pale-green-border); background: var(--pale-green); color: var(--green-text);">
+          <span class="material-symbols-outlined">cloud_sync</span> クラウドから全データを再同期
+        </button>
         <button onclick="exportData()" style="width: 100%; margin-bottom: 12px;">
           <span class="material-symbols-outlined">download</span> JSONエクスポート
         </button>
@@ -3099,12 +3105,26 @@
   let app, auth, db;
   let isCloudEnabled = false;
   let firebaseUser = null;
-  let useEnvironmentFirebase = typeof __firebase_config !== 'undefined';
+  // 常に本番クラウドDB (kakeibo-8cfd6) を最優先で接続し、プレビュー環境の一時DBへ切り替わって既存データが消えて見える現象を防止
+  let useEnvironmentFirebase = false;
   let appId = 'kakeibo';
+
+  const OWN_FIREBASE_CONFIG = {
+    apiKey: "AIzaSyBqciioBDpHEE7FWw0Ja7FMnvVIGLW-j1g",
+    authDomain: "kakeibo-8cfd6.firebaseapp.com",
+    projectId: "kakeibo-8cfd6",
+    storageBucket: "kakeibo-8cfd6.firebasestorage.app",
+    messagingSenderId: "283431373338",
+    appId: "1:283431373338:web:397a6a4de976f7bee1dfa3",
+    measurementId: "G-NZKF7PBMK7"
+  };
 
   let allUsers = {};
   let allExpenses = [];
   let allIncomes = [];
+  let initialCloudUsersLoaded = false;
+  let initialCloudExpensesLoaded = false;
+  let initialCloudIncomesLoaded = false;
 
   const APP_VERSION = "2026.11.15.v19";
   const ADMIN_ID = "emoinjaa0";
@@ -3216,27 +3236,21 @@ Data:${JSON.stringify(legacyExpenses.map(e => ({id: e.id, name: e.name, store: e
     } catch (e) {}
   };
 
-  function updateSyncBadge(cloudActive) {
+  function updateSyncBadge(cloudActive, labelOverride = '') {
     const badge = document.getElementById('syncStatusBadge');
     if (!badge) return;
-    badge.innerText = cloudActive ? 'Cloud Sync On' : 'Local';
+    badge.innerText = labelOverride || (cloudActive ? 'Cloud Sync On' : 'Local');
     badge.className = cloudActive ? 'cloud-badge' : 'local-badge';
-  }
-
-  function switchToLocalFallback() {
-    if (!isCloudEnabled) return;
-    isCloudEnabled = false;
-    firebaseUser = null;
-    if (unsubUsers) { try { unsubUsers(); } catch {} unsubUsers = null; }
-    if (unsubExpenses) { try { unsubExpenses(); } catch {} unsubExpenses = null; }
-    if (unsubIncomes) { try { unsubIncomes(); } catch {} unsubIncomes = null; }
-    updateSyncBadge(false);
-    try { allUsers = JSON.parse(storageGet('users_data', '{}') || '{}'); } catch { allUsers = {}; }
-    if (window.currentUser) window.loadUserData();
   }
 
   let unsubUsers, unsubExpenses, unsubIncomes;
   let authAttemptFinished = false;
+  let cloudTransport = 'none'; // 'compat' | 'esm' | 'rest' | 'none'
+  let restIdToken = '';
+  let restRefreshToken = '';
+  let restTokenExpiresAt = 0;
+  let restPollTimer = null;
+
   try { allUsers = JSON.parse(storageGet('users_data', '{}') || '{}'); } catch { allUsers = {}; }
 
   function getCollectionPath(colName) {
@@ -3245,18 +3259,360 @@ Data:${JSON.stringify(legacyExpenses.map(e => ({id: e.id, name: e.name, store: e
   function getCollectionRef(colName) { return collection(db, getCollectionPath(colName)); }
   function getDocRef(colName, docId) { return doc(db, getCollectionPath(colName), String(docId)); }
 
+  function sameUserId(a, b) {
+    return String(a ?? '').trim() === String(b ?? '').trim();
+  }
+
+  // Firestore REST API v1 値エンコード/デコード（SDKのWebChannelやIndexedDBが制限された環境でもkakeibo-8cfd6の全データを確実に復元・同期）
+  function decodeFirestoreRestValue(v) {
+    if (!v || typeof v !== 'object') return null;
+    if ('stringValue' in v) return String(v.stringValue);
+    if ('integerValue' in v) return Number(v.integerValue);
+    if ('doubleValue' in v) return Number(v.doubleValue);
+    if ('booleanValue' in v) return Boolean(v.booleanValue);
+    if ('nullValue' in v) return null;
+    if ('timestampValue' in v) return String(v.timestampValue);
+    if ('arrayValue' in v) return (v.arrayValue.values || []).map(decodeFirestoreRestValue);
+    if ('mapValue' in v) return decodeFirestoreRestFields(v.mapValue.fields || {});
+    return null;
+  }
+
+  function decodeFirestoreRestFields(fields) {
+    const out = {};
+    for (const [k, val] of Object.entries(fields || {})) {
+      out[k] = decodeFirestoreRestValue(val);
+    }
+    return out;
+  }
+
+  function encodeFirestoreRestValue(val) {
+    if (val === null || val === undefined) return { nullValue: null };
+    if (typeof val === 'boolean') return { booleanValue: val };
+    if (typeof val === 'number') {
+      if (!Number.isFinite(val)) return { integerValue: '0' };
+      return Number.isInteger(val) ? { integerValue: String(val) } : { doubleValue: val };
+    }
+    if (typeof val === 'string') return { stringValue: val };
+    if (Array.isArray(val)) return { arrayValue: { values: val.map(encodeFirestoreRestValue) } };
+    if (typeof val === 'object') {
+      const fields = {};
+      for (const [k, v] of Object.entries(val)) {
+        if (v !== undefined) fields[k] = encodeFirestoreRestValue(v);
+      }
+      return { mapValue: { fields } };
+    }
+    return { stringValue: String(val) };
+  }
+
+  function encodeFirestoreRestDoc(obj) {
+    const cleaned = cleanFirestorePayload(obj);
+    const fields = {};
+    for (const [k, v] of Object.entries(cleaned)) {
+      if (v !== undefined) fields[k] = encodeFirestoreRestValue(v);
+    }
+    return { fields };
+  }
+
+  async function ensureRestAuthToken() {
+    const now = Date.now();
+    if (restIdToken && now < restTokenExpiresAt - 60000) return restIdToken;
+    const key = OWN_FIREBASE_CONFIG.apiKey;
+    if (restRefreshToken) {
+      try {
+        const r = await fetch(`https://securetoken.googleapis.com/v1/token?key=${encodeURIComponent(key)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: `grant_type=refresh_token&refresh_token=${encodeURIComponent(restRefreshToken)}`
+        });
+        if (r.ok) {
+          const d = await r.json();
+          restIdToken = d.id_token || '';
+          restRefreshToken = d.refresh_token || restRefreshToken;
+          restTokenExpiresAt = Date.now() + (Number(d.expires_in) || 3600) * 1000;
+          return restIdToken;
+        }
+      } catch {}
+    }
+    try {
+      const r = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=${encodeURIComponent(key)}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ returnSecureToken: true })
+      });
+      if (r.ok) {
+        const d = await r.json();
+        restIdToken = d.idToken || '';
+        restRefreshToken = d.refreshToken || '';
+        restTokenExpiresAt = Date.now() + (Number(d.expiresIn) || 3600) * 1000;
+        firebaseUser = { uid: d.localId || 'rest-anon' };
+        return restIdToken;
+      }
+    } catch {}
+    return '';
+  }
+
+  function getRestBaseUrl() {
+    return `https://firestore.googleapis.com/v1/projects/${OWN_FIREBASE_CONFIG.projectId}/databases/(default)/documents`;
+  }
+
+  async function restFetchWithAuth(url, options = {}) {
+    const token = await ensureRestAuthToken();
+    const headers = { ...(options.headers || {}) };
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+    let resp = await fetch(url, { ...options, headers });
+    // トークン無しテストモードルールのプロジェクトでも確実に通すフォールバック
+    if ((resp.status === 401 || resp.status === 403) && token) {
+      const noAuthHeaders = { ...(options.headers || {}) };
+      const retry = await fetch(url, { ...options, headers: noAuthHeaders });
+      if (retry.ok || retry.status === 404) return retry;
+    }
+    return resp;
+  }
+
+  async function restListCollection(colPath) {
+    const docs = [];
+    let pageToken = '';
+    const base = `${getRestBaseUrl()}/${colPath}`;
+    for (let page = 0; page < 50; page++) {
+      const q = pageToken
+        ? `${base}?pageSize=300&pageToken=${encodeURIComponent(pageToken)}`
+        : `${base}?pageSize=300`;
+      const resp = await restFetchWithAuth(q);
+      if (!resp.ok) {
+        const err = new Error(`REST list ${colPath} failed: ${resp.status}`);
+        err.status = resp.status;
+        throw err;
+      }
+      const data = await resp.json();
+      for (const d of (data.documents || [])) {
+        const parts = String(d.name || '').split('/');
+        const docId = decodeURIComponent(parts[parts.length - 1] || '');
+        docs.push({ id: docId, data: decodeFirestoreRestFields(d.fields || {}) });
+      }
+      if (!data.nextPageToken) break;
+      pageToken = data.nextPageToken;
+    }
+    return docs;
+  }
+
+  async function restGetDoc(colPath, docId) {
+    const url = `${getRestBaseUrl()}/${colPath}/${encodeURIComponent(String(docId))}`;
+    const resp = await restFetchWithAuth(url);
+    if (resp.status === 404) return { exists: () => false, data: () => undefined };
+    if (!resp.ok) throw new Error(`REST getDoc failed: ${resp.status}`);
+    const d = await resp.json();
+    const parsed = decodeFirestoreRestFields(d.fields || {});
+    return { exists: () => true, data: () => parsed };
+  }
+
+  async function restSetDoc(colPath, docId, payloadObj, options = {}) {
+    let url = `${getRestBaseUrl()}/${colPath}/${encodeURIComponent(String(docId))}`;
+    const cleaned = cleanFirestorePayload(payloadObj);
+    if (options && options.merge) {
+      const keys = Object.keys(cleaned);
+      if (keys.length > 0) {
+        const maskQuery = keys.map(k => `updateMask.fieldPaths=${encodeURIComponent(k)}`).join('&');
+        url += `?${maskQuery}`;
+      }
+    }
+    const resp = await restFetchWithAuth(url, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(encodeFirestoreRestDoc(cleaned))
+    });
+    if (!resp.ok) throw new Error(`REST setDoc failed: ${resp.status}`);
+    return true;
+  }
+
+  async function restDeleteDoc(colPath, docId) {
+    const url = `${getRestBaseUrl()}/${colPath}/${encodeURIComponent(String(docId))}`;
+    const resp = await restFetchWithAuth(url, { method: 'DELETE' });
+    if (!resp.ok && resp.status !== 404) throw new Error(`REST deleteDoc failed: ${resp.status}`);
+    return true;
+  }
+
+  function applyCloudUsersSnapshot(entries) {
+    const nextUsers = {};
+    entries.forEach(({ id, data }) => {
+      if (id) nextUsers[String(id)] = data || {};
+    });
+    allUsers = nextUsers;
+    initialCloudUsersLoaded = true;
+    storageSet('users_data', JSON.stringify(allUsers));
+    if (document.getElementById('admin')?.classList.contains('active')) {
+      window.refreshAdminUserOptionsPreservingSelection();
+    }
+  }
+
+  function applyCloudExpensesSnapshot(entries) {
+    allExpenses = entries.map(({ id, data }) => ({ ...data, id: String(id) }));
+    initialCloudExpensesLoaded = true;
+    if (window.currentUser) syncLocalExpenseCache(window.currentUser);
+    refreshCurrentUserLocalData();
+    if (document.getElementById('admin')?.classList.contains('active')) {
+      window.refreshAdminUserOptionsPreservingSelection();
+    }
+    if (initialCloudIncomesLoaded && window.currentUser) {
+      window.migrateLocalToCloudIfNeeded(window.currentUser);
+    }
+  }
+
+  function applyCloudIncomesSnapshot(entries) {
+    allIncomes = entries.map(({ id, data }) => ({ ...data, id: String(id) }));
+    initialCloudIncomesLoaded = true;
+    if (window.currentUser) syncLocalIncomeCache(window.currentUser);
+    refreshCurrentUserLocalData();
+    if (document.getElementById('admin')?.classList.contains('active')) {
+      window.refreshAdminUserOptionsPreservingSelection();
+    }
+    if (initialCloudExpensesLoaded && window.currentUser) {
+      window.migrateLocalToCloudIfNeeded(window.currentUser);
+    }
+  }
+
+  async function pullAllViaRest() {
+    const [uDocs, eDocs, iDocs] = await Promise.all([
+      restListCollection(getCollectionPath('users')),
+      restListCollection(getCollectionPath('expenses')),
+      restListCollection(getCollectionPath('incomes'))
+    ]);
+    // もし過去に artifacts/kakeibo/public/data 配下に保存されたデータがあれば読み取りマージして取りこぼしゼロにする
+    try {
+      const legacyPrefix = ['artifacts', 'kakeibo', 'public', 'data'].join('/');
+      const [lu, le, li] = await Promise.all([
+        restListCollection(`${legacyPrefix}/users`).catch(() => []),
+        restListCollection(`${legacyPrefix}/expenses`).catch(() => []),
+        restListCollection(`${legacyPrefix}/incomes`).catch(() => [])
+      ]);
+      const uIds = new Set(uDocs.map(x => String(x.id)));
+      lu.forEach(x => { if (!uIds.has(String(x.id))) uDocs.push(x); });
+      const eIds = new Set(eDocs.map(x => String(x.id)));
+      le.forEach(x => { if (!eIds.has(String(x.id))) eDocs.push(x); });
+      const iIds = new Set(iDocs.map(x => String(x.id)));
+      li.forEach(x => { if (!iIds.has(String(x.id))) iDocs.push(x); });
+    } catch {}
+
+    applyCloudUsersSnapshot(uDocs);
+    applyCloudExpensesSnapshot(eDocs);
+    applyCloudIncomesSnapshot(iDocs);
+    return { users: uDocs.length, expenses: eDocs.length, incomes: iDocs.length };
+  }
+
+  async function activateRestCloudFallback() {
+    try {
+      await pullAllViaRest();
+      cloudTransport = 'rest';
+      isCloudEnabled = true;
+      updateSyncBadge(true);
+      if (restPollTimer) clearInterval(restPollTimer);
+      restPollTimer = setInterval(() => {
+        if (document.visibilityState !== 'hidden' && cloudTransport === 'rest') {
+          pullAllViaRest().catch(() => {});
+        }
+      }, 20000);
+      return true;
+    } catch (restErr) {
+      console.warn("REST cloud sync also unreachable:", restErr);
+      return false;
+    }
+  }
+
+  function installRestFirestoreShims() {
+    collection = (_db, path) => ({ path });
+    doc = (_db, path, id) => ({ path, id: String(id) });
+    getDoc = (ref) => restGetDoc(ref.path, ref.id);
+    setDoc = (ref, data, opts) => restSetDoc(ref.path, ref.id, data, opts);
+    deleteDoc = (ref) => restDeleteDoc(ref.path, ref.id);
+  }
+
+  function installCompatFirestoreShims(fb) {
+    collection = (dbInst, path) => dbInst.collection(path);
+    doc = (dbInst, path, id) => dbInst.collection(path).doc(String(id));
+    getDoc = async (ref) => {
+      const snap = await ref.get();
+      return { exists: () => Boolean(snap.exists), data: () => snap.data() };
+    };
+    setDoc = (ref, data, opts) => opts ? ref.set(cleanFirestorePayload(data), opts) : ref.set(cleanFirestorePayload(data));
+    deleteDoc = (ref) => ref.delete();
+    onSnapshot = (colRef, onNext, onErr) => colRef.onSnapshot(onNext, onErr);
+  }
+
   const authInitPromise = (async () => {
+    // Tier 1: Canvas CSPでも許可されている jsDelivr の Firebase 12.19.0 Compat SDK
+    if (typeof window.firebase !== 'undefined' && window.firebase?.initializeApp) {
+      try {
+        const fb = window.firebase;
+        app = (fb.apps && fb.apps.length > 0) ? fb.apps[0] : fb.initializeApp(OWN_FIREBASE_CONFIG);
+        auth = app.auth();
+        db = app.firestore();
+        try {
+          db.settings({
+            ignoreUndefinedProperties: true,
+            experimentalAutoDetectLongPolling: true,
+            merge: true
+          });
+        } catch {}
+        installCompatFirestoreShims(fb);
+
+        // iframe内でIndexedDB永続化が制限されている場合はメモリ永続化(NONE)に自動切替して認証を通す
+        try {
+          await auth.setPersistence(fb.auth.Auth.Persistence.LOCAL);
+        } catch {
+          try { await auth.setPersistence(fb.auth.Auth.Persistence.NONE); } catch {}
+        }
+
+        cloudTransport = 'compat';
+        isCloudEnabled = true;
+        updateSyncBadge(true, 'Syncing...');
+
+        auth.onAuthStateChanged((user) => {
+          if (user) {
+            firebaseUser = user;
+            isCloudEnabled = true;
+            updateSyncBadge(true);
+            if (cloudTransport === 'compat') listenToFirestore();
+          }
+        });
+
+        try {
+          const cred = await withTimeout(auth.signInAnonymously(), 9000, 'compat-auth-timeout');
+          firebaseUser = cred?.user || auth.currentUser;
+          updateSyncBadge(true);
+          listenToFirestore();
+          authAttemptFinished = true;
+          return firebaseUser;
+        } catch (authErr) {
+          console.warn("Compat anonymous auth issue, checking direct Firestore / REST:", authErr?.code || authErr);
+          if (authErr?.code === 'auth/operation-not-allowed' || authErr?.code === 'auth/admin-restricted-operation') {
+            // テストモードルール (allow read, write: if true) 用
+            updateSyncBadge(true);
+            listenToFirestore();
+            authAttemptFinished = true;
+            return null;
+          }
+          // SDK認証がiframe等で制限された場合はREST v1エンジンで直接 kakeibo-8cfd6 の全データを復元
+          installRestFirestoreShims();
+          if (await activateRestCloudFallback()) {
+            authAttemptFinished = true;
+            return firebaseUser;
+          }
+        }
+      } catch (compatErr) {
+        console.warn("Compat Firebase init error, trying next tier:", compatErr);
+      }
+    }
+
+    // Tier 2: gstatic.com 動的ESM import
     try {
       const [fbApp, fbAuth, fbStore] = await withTimeout(Promise.all([
         import("https://www.gstatic.com/firebasejs/12.16.0/firebase-app.js"),
         import("https://www.gstatic.com/firebasejs/12.16.0/firebase-auth.js"),
         import("https://www.gstatic.com/firebasejs/12.16.0/firebase-firestore.js")
-      ]), 3500, 'firebase-import-timeout');
+      ]), 10000, 'firebase-import-timeout');
 
       initializeApp = fbApp.initializeApp;
       getAuth = fbAuth.getAuth;
       signInAnonymously = fbAuth.signInAnonymously;
-      signInWithCustomToken = fbAuth.signInWithCustomToken;
       onAuthStateChanged = fbAuth.onAuthStateChanged;
       initializeFirestore = fbStore.initializeFirestore;
       getFirestore = fbStore.getFirestore;
@@ -3267,110 +3623,139 @@ Data:${JSON.stringify(legacyExpenses.map(e => ({id: e.id, name: e.name, store: e
       deleteDoc = fbStore.deleteDoc;
       onSnapshot = fbStore.onSnapshot;
 
-      let config;
-      if (useEnvironmentFirebase) {
-        config = JSON.parse(__firebase_config);
-        appId = typeof __app_id !== 'undefined' ? __app_id : 'kakeibo';
-      } else {
-        config = {
-          apiKey: "AIzaSyBqciioBDpHEE7FWw0Ja7FMnvVIGLW-j1g",
-          authDomain: "kakeibo-8cfd6.firebaseapp.com",
-          projectId: "kakeibo-8cfd6",
-          storageBucket: "kakeibo-8cfd6.firebasestorage.app",
-          messagingSenderId: "283431373338",
-          appId: "1:283431373338:web:397a6a4de976f7bee1dfa3",
-          measurementId: "G-NZKF7PBMK7"
-        };
-      }
-
-      app = initializeApp(config);
+      app = initializeApp(OWN_FIREBASE_CONFIG);
       auth = getAuth(app);
       try {
-        db = initializeFirestore(app, { ignoreUndefinedProperties: true });
+        db = initializeFirestore(app, {
+          ignoreUndefinedProperties: true,
+          experimentalAutoDetectLongPolling: true
+        });
       } catch {
         db = getFirestore(app);
       }
+      cloudTransport = 'esm';
       isCloudEnabled = true;
-      updateSyncBadge(true);
+      updateSyncBadge(true, 'Syncing...');
 
       onAuthStateChanged(auth, (user) => {
-        firebaseUser = user;
-        if (user && isCloudEnabled) {
+        if (user) {
+          firebaseUser = user;
+          isCloudEnabled = true;
           updateSyncBadge(true);
-          listenToFirestore();
-          if (window.currentUser) {
-            window.migrateLocalToCloudIfNeeded(window.currentUser);
-          }
+          if (cloudTransport === 'esm') listenToFirestore();
         }
       });
 
-      try {
-        let cred;
-        if (useEnvironmentFirebase && typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-          cred = await withTimeout(signInWithCustomToken(auth, __initial_auth_token), 2500, 'auth-timeout');
-        } else {
-          cred = await withTimeout(signInAnonymously(auth), 2500, 'auth-timeout');
-        }
-        firebaseUser = cred?.user || auth.currentUser;
-      } catch (authErr) {
-        console.warn("Firebase Auth skipped, trying direct Firestore sync:", authErr?.code || authErr);
-      }
-
-      authAttemptFinished = true;
+      const cred = await withTimeout(signInAnonymously(auth), 9000, 'esm-auth-timeout');
+      firebaseUser = cred?.user || auth.currentUser;
+      updateSyncBadge(true);
       listenToFirestore();
-      return firebaseUser;
-    } catch (e) {
-      console.warn("Firebase SDK unavailable in this environment, using Local mode:", e);
-      isCloudEnabled = false;
       authAttemptFinished = true;
-      updateSyncBadge(false);
-      return null;
+      return firebaseUser;
+    } catch (esmErr) {
+      console.warn("ESM Firebase unavailable, switching to Direct REST Cloud Sync:", esmErr);
     }
+
+    // Tier 3: Direct Firebase REST v1 Engine (CSPやWebChannel制限に一切左右されず kakeibo-8cfd6 と直接同期)
+    installRestFirestoreShims();
+    if (await activateRestCloudFallback()) {
+      authAttemptFinished = true;
+      return firebaseUser;
+    }
+
+    isCloudEnabled = false;
+    cloudTransport = 'none';
+    authAttemptFinished = true;
+    updateSyncBadge(false);
+    return null;
   })();
 
-  async function ensureCloudAuthReady() {
-    if (authAttemptFinished) return Boolean(isCloudEnabled && db);
-    try {
-      await Promise.race([
-        authInitPromise,
-        new Promise(res => setTimeout(res, 2000))
-      ]);
-    } catch {}
-    return Boolean(isCloudEnabled && db);
+  async function ensureCloudAuthReady(maxWaitMs = 10000) {
+    if (!authAttemptFinished) {
+      try {
+        await Promise.race([
+          authInitPromise,
+          new Promise(res => setTimeout(res, maxWaitMs))
+        ]);
+      } catch {}
+    }
+    return Boolean(isCloudEnabled && (db || cloudTransport === 'rest'));
+  }
+
+  let sdkSnapshotFallbackTriggered = false;
+  async function handleSdkSnapshotError(label, err) {
+    console.warn(`${label} sync err:`, err);
+    if (err?.code === 'permission-denied' || err?.code === 'unauthenticated' || err?.code === 'unavailable') {
+      // 認証完了前の早すぎるエラーなら認証完了を待つ。認証後でも失敗する場合はREST v1直接通信へ自動フェイルオーバー
+      if (!firebaseUser && auth) return;
+      if (!sdkSnapshotFallbackTriggered) {
+        sdkSnapshotFallbackTriggered = true;
+        if (unsubUsers) { try { unsubUsers(); } catch {} unsubUsers = null; }
+        if (unsubExpenses) { try { unsubExpenses(); } catch {} unsubExpenses = null; }
+        if (unsubIncomes) { try { unsubIncomes(); } catch {} unsubIncomes = null; }
+        installRestFirestoreShims();
+        const ok = await activateRestCloudFallback();
+        if (!ok) {
+          isCloudEnabled = false;
+          updateSyncBadge(false);
+        }
+      }
+    }
   }
 
   function listenToFirestore() {
-    if (!isCloudEnabled) return;
-    if (unsubUsers) unsubUsers();
-    if (unsubExpenses) unsubExpenses();
-    if (unsubIncomes) unsubIncomes();
+    if (!isCloudEnabled || cloudTransport === 'rest' || !onSnapshot || !db) return;
+    if (unsubUsers) { try { unsubUsers(); } catch {} }
+    if (unsubExpenses) { try { unsubExpenses(); } catch {} }
+    if (unsubIncomes) { try { unsubIncomes(); } catch {} }
 
     unsubUsers = onSnapshot(getCollectionRef('users'), (snapshot) => {
-      allUsers = {};
-      snapshot.forEach(d => { allUsers[d.id] = d.data(); });
-    }, (err) => {
-      console.warn("users sync err:", err);
-      if (err?.code === 'permission-denied') switchToLocalFallback();
-    });
+      const entries = [];
+      snapshot.forEach(d => entries.push({ id: d.id, data: d.data() }));
+      applyCloudUsersSnapshot(entries);
+    }, (err) => handleSdkSnapshotError('users', err));
 
     unsubExpenses = onSnapshot(getCollectionRef('expenses'), (snapshot) => {
-      allExpenses = [];
-      snapshot.forEach(d => { allExpenses.push({ ...d.data(), id: String(d.id) }); });
-      refreshCurrentUserLocalData();
-    }, (err) => {
-      console.warn("expenses sync err:", err);
-      if (err?.code === 'permission-denied') switchToLocalFallback();
-    });
+      const entries = [];
+      snapshot.forEach(d => entries.push({ id: String(d.id), data: d.data() }));
+      applyCloudExpensesSnapshot(entries);
+    }, (err) => handleSdkSnapshotError('expenses', err));
 
     unsubIncomes = onSnapshot(getCollectionRef('incomes'), (snapshot) => {
-      allIncomes = [];
-      snapshot.forEach(d => { allIncomes.push({ ...d.data(), id: String(d.id) }); });
-      refreshCurrentUserLocalData();
-    }, (err) => {
-      console.warn("incomes sync err:", err);
-      if (err?.code === 'permission-denied') switchToLocalFallback();
-    });
+      const entries = [];
+      snapshot.forEach(d => entries.push({ id: String(d.id), data: d.data() }));
+      applyCloudIncomesSnapshot(entries);
+    }, (err) => handleSdkSnapshotError('incomes', err));
   }
+
+  window.forceCloudResync = async function() {
+    updateSyncBadge(isCloudEnabled, 'Syncing...');
+    await ensureCloudAuthReady(10000);
+    try {
+      // REST経由で確実に最新全件（既存ユーザー・出費・収入すべて）を取得して即時反映
+      const counts = await pullAllViaRest();
+      isCloudEnabled = true;
+      if (cloudTransport === 'none') {
+        installRestFirestoreShims();
+        cloudTransport = 'rest';
+      }
+      updateSyncBadge(true);
+      const myExpCount = window.currentUser
+        ? allExpenses.filter(e => sameUserId(e.appUserId, window.currentUser) && !isInternalTaxLine(e)).length
+        : counts.expenses;
+      notify(`クラウド同期完了（全ユーザー ${counts.users}名 / 表示アカウント出費 ${myExpCount}件）`);
+    } catch (e) {
+      console.warn("Manual cloud resync error:", e);
+      if (isCloudEnabled && (cloudTransport === 'compat' || cloudTransport === 'esm')) {
+        listenToFirestore();
+        updateSyncBadge(true);
+        notify("クラウド監視を再接続しました");
+      } else {
+        updateSyncBadge(false);
+        notify("クラウドに接続できませんでした（通信環境をご確認ください）");
+      }
+    }
+  };
 
   const helpData = {
     record: { title: '<span class="material-symbols-outlined">edit_document</span> 記録', desc: "レシート撮影または手入力で記録します。「内消費税」は外税に含めず、割引・ポイント消費は点数に含めず負の値として扱います。" },
@@ -3393,7 +3778,8 @@ Data:${JSON.stringify(legacyExpenses.map(e => ({id: e.id, name: e.name, store: e
 
   function syncLocalExpenseCache(userId) {
     if (!userId) return;
-    const userExps = allExpenses.filter(e => e.appUserId === userId);
+    if (isCloudEnabled && !initialCloudExpensesLoaded) return;
+    const userExps = allExpenses.filter(e => sameUserId(e.appUserId, userId));
     storageSet(`expenses_backup_${userId}`, JSON.stringify(userExps));
     if (!isCloudEnabled) {
       storageSet(`expenses_data_${userId}`, JSON.stringify(userExps));
@@ -3402,17 +3788,49 @@ Data:${JSON.stringify(legacyExpenses.map(e => ({id: e.id, name: e.name, store: e
 
   function syncLocalIncomeCache(userId) {
     if (!userId) return;
-    const userIncs = allIncomes.filter(i => i.appUserId === userId);
+    if (isCloudEnabled && !initialCloudIncomesLoaded) return;
+    const userIncs = allIncomes.filter(i => sameUserId(i.appUserId, userId));
     storageSet(`incomes_backup_${userId}`, JSON.stringify(userIncs));
     if (!isCloudEnabled) {
       storageSet(`incomes_data_${userId}`, JSON.stringify(userIncs));
     }
   }
 
+  function syncDiscoveredBooksForCurrentUser() {
+    if (!window.currentUser) return;
+    const knownIds = new Set((window.books || []).map(b => String(b.id)));
+    const discovered = [];
+    for (const e of allExpenses) {
+      if (!sameUserId(e.appUserId, window.currentUser)) continue;
+      const bid = String(e.bookId || 'default');
+      if (!knownIds.has(bid)) {
+        knownIds.add(bid);
+        discovered.push(bid);
+      }
+    }
+    for (const i of allIncomes) {
+      if (!sameUserId(i.appUserId, window.currentUser)) continue;
+      const bid = String(i.bookId || 'default');
+      if (!knownIds.has(bid)) {
+        knownIds.add(bid);
+        discovered.push(bid);
+      }
+    }
+    if (discovered.length > 0) {
+      discovered.forEach((bid) => {
+        window.books.push({ id: bid, name: bid === 'default' ? 'メイン' : `帳簿 ${window.books.length + 1}` });
+      });
+      storageSet(`books_${window.currentUser}`, JSON.stringify(window.books));
+      if (typeof window.renderBookTabs === 'function') window.renderBookTabs();
+      if (typeof window.renderBookSettings === 'function') window.renderBookSettings();
+    }
+  }
+
   function refreshCurrentUserLocalData() {
     if (window.currentUser) {
-      window.expenses = allExpenses.filter(e => e.appUserId === window.currentUser && (e.bookId || 'default') === window.currentBookId && !isInternalTaxLine(e));
-      window.incomes = allIncomes.filter(i => i.appUserId === window.currentUser && (i.bookId || 'default') === window.currentBookId);
+      syncDiscoveredBooksForCurrentUser();
+      window.expenses = allExpenses.filter(e => sameUserId(e.appUserId, window.currentUser) && String(e.bookId || 'default') === String(window.currentBookId) && !isInternalTaxLine(e));
+      window.incomes = allIncomes.filter(i => sameUserId(i.appUserId, window.currentUser) && String(i.bookId || 'default') === String(window.currentBookId));
       window.updateUI();
     }
   }
@@ -3466,21 +3884,21 @@ Data:${JSON.stringify(legacyExpenses.map(e => ({id: e.id, name: e.name, store: e
 
     if (await ensureCloudAuthReady()) {
       try {
-        await withTimeout(setDoc(getDocRef('expenses', expense.id), expense), 3500, 'save-exp-timeout');
+        await withTimeout(setDoc(getDocRef('expenses', expense.id), expense), 9000, 'save-exp-timeout');
         return true;
       } catch (e) {
-        console.warn("Firestore expense save error:", e);
-        if (e?.code === 'permission-denied' || e?.code === 'unauthenticated') {
-          switchToLocalFallback();
-          storageSet(`expenses_data_${window.currentUser}`, JSON.stringify(allExpenses.filter(x => x.appUserId === window.currentUser)));
+        console.warn("Firestore expense save error, trying REST fallback:", e);
+        try {
+          await restSetDoc(getCollectionPath('expenses'), expense.id, expense);
           return true;
+        } catch (e2) {
+          console.warn("REST expense save error:", e2);
+          storageSet(`expenses_data_${window.currentUser}`, JSON.stringify(allExpenses.filter(x => sameUserId(x.appUserId, window.currentUser))));
+          return false;
         }
-        // 一時的なオフライン時もローカルバックアップに保持
-        storageSet(`expenses_data_${window.currentUser}`, JSON.stringify(allExpenses.filter(x => x.appUserId === window.currentUser)));
-        return true;
       }
     } else {
-      storageSet(`expenses_data_${window.currentUser}`, JSON.stringify(allExpenses.filter(x => x.appUserId === window.currentUser)));
+      storageSet(`expenses_data_${window.currentUser}`, JSON.stringify(allExpenses.filter(x => sameUserId(x.appUserId, window.currentUser))));
       return true;
     }
   }
@@ -3492,18 +3910,18 @@ Data:${JSON.stringify(legacyExpenses.map(e => ({id: e.id, name: e.name, store: e
 
     if (await ensureCloudAuthReady()) {
       try {
-        await withTimeout(deleteDoc(getDocRef('expenses', sid)), 3500, 'del-exp-timeout');
+        await withTimeout(deleteDoc(getDocRef('expenses', sid)), 9000, 'del-exp-timeout');
         return true;
       } catch (e) {
-        console.warn("Firestore expense delete error:", e);
-        if (e?.code === 'permission-denied' || e?.code === 'unauthenticated') {
-          switchToLocalFallback();
+        try {
+          await restDeleteDoc(getCollectionPath('expenses'), sid);
+          return true;
+        } catch {
+          return false;
         }
-        storageSet(`expenses_data_${window.currentUser}`, JSON.stringify(allExpenses.filter(x => x.appUserId === window.currentUser)));
-        return true;
       }
     } else {
-      storageSet(`expenses_data_${window.currentUser}`, JSON.stringify(allExpenses.filter(x => x.appUserId === window.currentUser)));
+      storageSet(`expenses_data_${window.currentUser}`, JSON.stringify(allExpenses.filter(x => sameUserId(x.appUserId, window.currentUser))));
       return true;
     }
   }
@@ -3515,18 +3933,19 @@ Data:${JSON.stringify(legacyExpenses.map(e => ({id: e.id, name: e.name, store: e
 
     if (await ensureCloudAuthReady()) {
       try {
-        await withTimeout(setDoc(getDocRef('incomes', income.id), income), 3500, 'save-inc-timeout');
+        await withTimeout(setDoc(getDocRef('incomes', income.id), income), 9000, 'save-inc-timeout');
         return true;
       } catch (e) {
-        console.warn("Firestore income save error:", e);
-        if (e?.code === 'permission-denied' || e?.code === 'unauthenticated') {
-          switchToLocalFallback();
+        try {
+          await restSetDoc(getCollectionPath('incomes'), income.id, income);
+          return true;
+        } catch {
+          storageSet(`incomes_data_${window.currentUser}`, JSON.stringify(allIncomes.filter(x => sameUserId(x.appUserId, window.currentUser))));
+          return false;
         }
-        storageSet(`incomes_data_${window.currentUser}`, JSON.stringify(allIncomes.filter(x => x.appUserId === window.currentUser)));
-        return true;
       }
     } else {
-      storageSet(`incomes_data_${window.currentUser}`, JSON.stringify(allIncomes.filter(x => x.appUserId === window.currentUser)));
+      storageSet(`incomes_data_${window.currentUser}`, JSON.stringify(allIncomes.filter(x => sameUserId(x.appUserId, window.currentUser))));
       return true;
     }
   }
@@ -3538,18 +3957,18 @@ Data:${JSON.stringify(legacyExpenses.map(e => ({id: e.id, name: e.name, store: e
 
     if (await ensureCloudAuthReady()) {
       try {
-        await withTimeout(deleteDoc(getDocRef('incomes', sid)), 3500, 'del-inc-timeout');
+        await withTimeout(deleteDoc(getDocRef('incomes', sid)), 9000, 'del-inc-timeout');
         return true;
       } catch (e) {
-        console.warn("Firestore income delete error:", e);
-        if (e?.code === 'permission-denied' || e?.code === 'unauthenticated') {
-          switchToLocalFallback();
+        try {
+          await restDeleteDoc(getCollectionPath('incomes'), sid);
+          return true;
+        } catch {
+          return false;
         }
-        storageSet(`incomes_data_${window.currentUser}`, JSON.stringify(allIncomes.filter(x => x.appUserId === window.currentUser)));
-        return true;
       }
     } else {
-      storageSet(`incomes_data_${window.currentUser}`, JSON.stringify(allIncomes.filter(x => x.appUserId === window.currentUser)));
+      storageSet(`incomes_data_${window.currentUser}`, JSON.stringify(allIncomes.filter(x => sameUserId(x.appUserId, window.currentUser))));
       return true;
     }
   }
@@ -4503,17 +4922,41 @@ Data:${JSON.stringify(legacyExpenses.map(e => ({id: e.id, name: e.name, store: e
     window.switchBook(window.currentBookId);
   };
 
+  let migrationInFlight = false;
   window.migrateLocalToCloudIfNeeded = async function(userId) {
-    if (!isCloudEnabled || !firebaseUser) return;
-    const localExp = storageGet(`expenses_data_${userId}`);
-    if (localExp) {
-      for (const e of JSON.parse(localExp)) { e.appUserId = userId; if (!e.bookId) e.bookId = 'default'; await fsSaveExpense(e); }
-      storageRemove(`expenses_data_${userId}`);
-    }
-    const localInc = storageGet(`incomes_data_${userId}`);
-    if (localInc) {
-      for (const i of JSON.parse(localInc)) { i.appUserId = userId; if (!i.bookId) i.bookId = 'default'; await fsSaveIncome(i); }
-      storageRemove(`incomes_data_${userId}`);
+    if (!isCloudEnabled || !initialCloudExpensesLoaded || !initialCloudIncomesLoaded || migrationInFlight || !userId) return;
+    migrationInFlight = true;
+    try {
+      const localExp = storageGet(`expenses_data_${userId}`);
+      if (localExp) {
+        const parsedExp = JSON.parse(localExp);
+        const existingExpIds = new Set(allExpenses.map(x => String(x.id)));
+        for (const e of (Array.isArray(parsedExp) ? parsedExp : [])) {
+          if (!existingExpIds.has(String(e.id))) {
+            e.appUserId = userId;
+            if (!e.bookId) e.bookId = 'default';
+            await fsSaveExpense(e);
+          }
+        }
+        storageRemove(`expenses_data_${userId}`);
+      }
+      const localInc = storageGet(`incomes_data_${userId}`);
+      if (localInc) {
+        const parsedInc = JSON.parse(localInc);
+        const existingIncIds = new Set(allIncomes.map(x => String(x.id)));
+        for (const i of (Array.isArray(parsedInc) ? parsedInc : [])) {
+          if (!existingIncIds.has(String(i.id))) {
+            i.appUserId = userId;
+            if (!i.bookId) i.bookId = 'default';
+            await fsSaveIncome(i);
+          }
+        }
+        storageRemove(`incomes_data_${userId}`);
+      }
+    } catch (err) {
+      console.warn("Local-to-cloud merge skipped:", err);
+    } finally {
+      migrationInFlight = false;
     }
   };
 
@@ -4629,21 +5072,32 @@ Data:${JSON.stringify(legacyExpenses.map(e => ({id: e.id, name: e.name, store: e
 
     authActionBusy = true;
     try {
-      if (await ensureCloudAuthReady()) {
+      if (await ensureCloudAuthReady(10000)) {
+        let snap = null;
         try {
-          const userRef = getDocRef('users', id);
-          const snap = await withTimeout(getDoc(userRef), 3500, 'register-get-timeout');
-          if (snap.exists()) return notify("そのIDは既に登録されています");
-          await withTimeout(setDoc(userRef, cleanFirestorePayload({ pin })), 3500, 'register-set-timeout');
-          allUsers[id] = { pin };
-          storageSet('users_data', JSON.stringify(allUsers));
-        } catch (e) {
-          console.warn("Firestore register fallback to local:", e);
-          switchToLocalFallback();
-          if (allUsers[id]) return notify("そのIDは既に登録されています");
-          allUsers[id] = { pin };
-          storageSet('users_data', JSON.stringify(allUsers));
+          snap = await withTimeout(getDoc(getDocRef('users', id)), 8000, 'register-get-timeout');
+        } catch {
+          snap = await restGetDoc(getCollectionPath('users'), id);
         }
+        if (snap && snap.exists()) {
+          // 既にクラウド上に存在するアカウントならデータを一切上書きせずPIN一致時はそのままログイン復元
+          if (String(snap.data()?.pin) === String(pin)) {
+            allUsers[id] = snap.data();
+            storageSet('users_data', JSON.stringify(allUsers));
+            saveCredentialsIfChecked(id, pin);
+            window.loginWith(id);
+            await pullAllViaRest().catch(() => {});
+            return notify("既存アカウントのデータを復元してログインしました");
+          }
+          return notify("そのIDは既に登録されています");
+        }
+        try {
+          await withTimeout(setDoc(getDocRef('users', id), cleanFirestorePayload({ pin })), 8000, 'register-set-timeout');
+        } catch {
+          await restSetDoc(getCollectionPath('users'), id, { pin });
+        }
+        allUsers[id] = { pin };
+        storageSet('users_data', JSON.stringify(allUsers));
       } else {
         if (allUsers[id]) return notify("そのIDは既に登録されています");
         allUsers[id] = { pin };
@@ -4652,6 +5106,9 @@ Data:${JSON.stringify(legacyExpenses.map(e => ({id: e.id, name: e.name, store: e
       saveCredentialsIfChecked(id, pin);
       window.loginWith(id);
       notify("新規登録してログインしました");
+    } catch (err) {
+      console.warn("Register error:", err);
+      notify("通信エラーが発生しました。もう一度お試しください");
     } finally {
       authActionBusy = false;
     }
@@ -4666,35 +5123,46 @@ Data:${JSON.stringify(legacyExpenses.map(e => ({id: e.id, name: e.name, store: e
 
     authActionBusy = true;
     try {
-      if (await ensureCloudAuthReady()) {
+      if (await ensureCloudAuthReady(10000)) {
+        let userData = null;
         try {
-          const snap = await withTimeout(getDoc(getDocRef('users', id)), 3500, 'login-get-timeout');
-          if (!snap.exists() || String(snap.data().pin) !== String(pin)) {
-            return notify("IDまたはPINが一致しません");
-          }
-          allUsers[id] = snap.data();
-          storageSet('users_data', JSON.stringify(allUsers));
-        } catch (e) {
-          console.warn("Firestore login check error, trying local fallback:", e);
-          switchToLocalFallback();
-          if (!allUsers[id]) {
-            return notify("クラウド未接続のためローカル動作中です。初回は「新規登録」を押してください");
-          }
-          if (String(allUsers[id].pin) !== String(pin)) {
-            return notify("IDまたはPINが一致しません");
-          }
+          const snap = await withTimeout(getDoc(getDocRef('users', id)), 8000, 'login-get-timeout');
+          if (snap.exists()) userData = snap.data();
+        } catch (sdkErr) {
+          console.warn("SDK login getDoc failed, trying REST getDoc:", sdkErr);
+          try {
+            const rSnap = await restGetDoc(getCollectionPath('users'), id);
+            if (rSnap.exists()) userData = rSnap.data();
+          } catch {}
         }
+
+        if (!userData && allUsers[id]) {
+          userData = allUsers[id];
+        }
+
+        if (!userData || String(userData.pin) !== String(pin)) {
+          return notify("IDまたはPINが一致しません");
+        }
+        allUsers[id] = userData;
+        storageSet('users_data', JSON.stringify(allUsers));
+        saveCredentialsIfChecked(id, pin);
+        window.loginWith(id);
+        // ログイン直後に全コレクションが未到着なら確実にクラウドから最新データを引き込む
+        if (!initialCloudExpensesLoaded || !initialCloudUsersLoaded) {
+          pullAllViaRest().catch(() => {});
+        }
+        notify("ログインしました");
       } else {
         if (!allUsers[id]) {
-          return notify("未登録のIDです（ローカルモード時は初回のみ「新規登録」を押してください）");
+          return notify("クラウドに接続できませんでした。通信環境をご確認のうえ再度ログインしてください");
         }
         if (String(allUsers[id].pin) !== String(pin)) {
           return notify("IDまたはPINが一致しません");
         }
+        saveCredentialsIfChecked(id, pin);
+        window.loginWith(id);
+        notify("ログインしました");
       }
-      saveCredentialsIfChecked(id, pin);
-      window.loginWith(id);
-      notify("ログインしました");
     } finally {
       authActionBusy = false;
     }
@@ -4747,11 +5215,8 @@ Data:${JSON.stringify(legacyExpenses.map(e => ({id: e.id, name: e.name, store: e
           await setDoc(getDocRef('users', newId), { pin: newPin }, { merge: true });
         }
       } catch (e) {
-        if (e?.code === 'permission-denied' || e?.code === 'unauthenticated') {
-          switchToLocalFallback();
-        } else {
-          return notify("更新に失敗しました");
-        }
+        console.warn("updateCredentials error:", e);
+        return notify("クラウド更新に失敗しました。通信環境をご確認ください");
       }
     }
     if (!isCloudEnabled) {
@@ -4803,15 +5268,15 @@ Data:${JSON.stringify(legacyExpenses.map(e => ({id: e.id, name: e.name, store: e
   };
 
   window.loadUserData = function() {
-    if (isCloudEnabled) {
-      // Firestoreスナップショット到着前でもローカルキャッシュがあれば即座に表示
-      if (allExpenses.length === 0) {
+    if (isCloudEnabled || !authAttemptFinished) {
+      // クラウドスナップショット到着前のみローカルキャッシュを仮表示し、到着次第クラウドの本番データで完全復元
+      if (!initialCloudExpensesLoaded && allExpenses.length === 0) {
         const cachedExp = storageGet(`expenses_backup_${window.currentUser}`) || storageGet(`expenses_data_${window.currentUser}`);
         if (cachedExp) {
           try { allExpenses = JSON.parse(cachedExp).map(x => ({ ...x, appUserId: x.appUserId || window.currentUser, id: String(x.id) })); } catch {}
         }
       }
-      if (allIncomes.length === 0) {
+      if (!initialCloudIncomesLoaded && allIncomes.length === 0) {
         const cachedInc = storageGet(`incomes_backup_${window.currentUser}`) || storageGet(`incomes_data_${window.currentUser}`);
         if (cachedInc) {
           try { allIncomes = JSON.parse(cachedInc).map(x => ({ ...x, appUserId: x.appUserId || window.currentUser, id: String(x.id) })); } catch {}
@@ -4841,10 +5306,11 @@ Data:${JSON.stringify(legacyExpenses.map(e => ({id: e.id, name: e.name, store: e
   };
 
   window.restoreApiKey = async function() {
-    if (isCloudEnabled && firebaseUser && window.currentUser) {
+    if (!window.currentUser) return;
+    if (await ensureCloudAuthReady(8000)) {
       try {
         const snap = await getDoc(getDocRef('users', window.currentUser));
-        if (snap.exists() && snap.data().apiKey) {
+        if (snap.exists() && snap.data()?.apiKey) {
           const decodedKey = decodeURIComponent(atob(snap.data().apiKey));
           storageSet('gemini_api_key', decodedKey);
           document.getElementById('apiKey').value = decodedKey;
@@ -7324,14 +7790,43 @@ Rules:
     return text[0] + "***" + text[text.length - 1];
   }
 
+  function getAllKnownUserIds() {
+    const ids = new Set();
+    Object.keys(allUsers || {}).forEach(uid => { if (uid && uid !== ADMIN_ID) ids.add(String(uid).trim()); });
+    (allExpenses || []).forEach(e => {
+      const uid = String(e.appUserId || '').trim();
+      if (uid && uid !== ADMIN_ID) ids.add(uid);
+    });
+    (allIncomes || []).forEach(i => {
+      const uid = String(i.appUserId || '').trim();
+      if (uid && uid !== ADMIN_ID) ids.add(uid);
+    });
+    return [...ids].sort((a, b) => a.localeCompare(b, 'ja'));
+  }
+
+  window.refreshAdminUserOptionsPreservingSelection = function() {
+    const select = document.getElementById('adminUserSelect');
+    if (!select) return;
+    const prevVal = select.value;
+    const uids = getAllKnownUserIds();
+    select.innerHTML = '<option value="">ユーザーを選択...</option>' +
+      uids.map(uid => `<option value="${escHtml(uid)}">ユーザー: ${escHtml(uid)}</option>`).join('');
+    if (prevVal && uids.includes(prevVal)) {
+      select.value = prevVal;
+      window.onAdminUserSelected();
+    }
+  };
+
   window.loadAdminUsers = function() {
     const select = document.getElementById('adminUserSelect');
-    select.innerHTML = '<option value="">ユーザーを選択...</option>';
-    Object.keys(allUsers).forEach(uid => {
-      if (uid !== ADMIN_ID) select.innerHTML += `<option value="${escHtml(uid)}">ユーザー: ${escHtml(uid)}</option>`;
-    });
+    const uids = getAllKnownUserIds();
+    select.innerHTML = '<option value="">ユーザーを選択...</option>' +
+      uids.map(uid => `<option value="${escHtml(uid)}">ユーザー: ${escHtml(uid)}</option>`).join('');
     document.getElementById('adminEmptyMsg').classList.remove('hidden');
     document.getElementById('adminDataArea').classList.add('hidden');
+    if (!initialCloudUsersLoaded || !initialCloudExpensesLoaded) {
+      pullAllViaRest().catch(() => {});
+    }
   };
 
   window.onAdminUserSelected = function() {
@@ -7343,7 +7838,7 @@ Rules:
     }
     document.getElementById('adminEmptyMsg').classList.add('hidden');
     document.getElementById('adminDataArea').classList.remove('hidden');
-    const expData = allExpenses.filter(e => e.appUserId === uid && !isInternalTaxLine(e));
+    const expData = allExpenses.filter(e => sameUserId(e.appUserId, uid) && !isInternalTaxLine(e));
     const months = [...new Set(expData.map(e => e.date.substring(0, 7)))].sort().reverse();
     const selector = document.getElementById('adminMonthSelector');
     selector.innerHTML = months.length ? months.map(m => `<option value="${m}">${m}</option>`).join('') : '<option value="">データなし</option>';
@@ -7360,7 +7855,7 @@ Rules:
     if (window.adminEvalTrendChartInstance) window.adminEvalTrendChartInstance.destroy();
     if (!uid || !selectedMonth) return;
 
-    const expData = allExpenses.filter(e => e.appUserId === uid && !isInternalTaxLine(e));
+    const expData = allExpenses.filter(e => sameUserId(e.appUserId, uid) && !isInternalTaxLine(e));
     const monthData = expData.filter(e => e.date.startsWith(selectedMonth));
 
     const totals = {};
@@ -7458,7 +7953,7 @@ Rules:
   };
 
   window.renderAdminHistory = function(uid) {
-    const expData = allExpenses.filter(e => e.appUserId === uid && !isInternalTaxLine(e)).sort((a, b) => b.date.localeCompare(a.date));
+    const expData = allExpenses.filter(e => sameUserId(e.appUserId, uid) && !isInternalTaxLine(e)).sort((a, b) => b.date.localeCompare(a.date));
     document.getElementById('adminHistoryArea').innerHTML = '<div class="card"><h3 style="margin-bottom:12px;">支出履歴</h3>' +
       (expData.length ? expData.map(e => {
         const amt = getSignedAmount(e);
@@ -7473,10 +7968,10 @@ Rules:
     const uid = document.getElementById('adminUserSelect').value;
     if (!uid || !(await confirmDialog(`ユーザー(${uid})と全データを削除しますか？`))) return;
     try {
-      if (isCloudEnabled && firebaseUser) {
+      if (await ensureCloudAuthReady()) {
         await deleteDoc(getDocRef('users', uid));
-        for (const e of allExpenses.filter(x => x.appUserId === uid)) await deleteDoc(getDocRef('expenses', e.id));
-        for (const i of allIncomes.filter(x => x.appUserId === uid)) await deleteDoc(getDocRef('incomes', i.id));
+        for (const e of allExpenses.filter(x => sameUserId(x.appUserId, uid))) await deleteDoc(getDocRef('expenses', e.id));
+        for (const i of allIncomes.filter(x => sameUserId(x.appUserId, uid))) await deleteDoc(getDocRef('incomes', i.id));
       } else {
         delete allUsers[uid];
         storageSet('users_data', JSON.stringify(allUsers));
